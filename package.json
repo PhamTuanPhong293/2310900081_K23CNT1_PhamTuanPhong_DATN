@@ -1,0 +1,16 @@
+{
+  "name": "bookstore-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Website bán sách trực tuyến tích hợp Chatbot AI & Quản lý công việc cá nhân",
+  "scripts": {
+    "install:all": "npm install && npm install --prefix server && npm install --prefix client",
+    "dev": "concurrently -n server,client -c blue,green \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "seed": "npm run seed --prefix server",
+    "start": "npm run start --prefix server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}
+

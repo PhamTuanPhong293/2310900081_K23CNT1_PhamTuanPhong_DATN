@@ -1,0 +1,86 @@
+import React from 'react';
+import { Routes, Route } from 'react-router-dom';
+import Navbar from './components/Navbar.jsx';
+import Footer from './components/Footer.jsx';
+import ChatWindow from './components/ChatWindow.jsx';
+import PrivateRoute from './components/PrivateRoute.jsx';
+import AdminRoute from './components/AdminRoute.jsx';
+
+import Home from './pages/Home.jsx';
+import Books from './pages/Books.jsx';
+import BookDetail from './pages/BookDetail.jsx';
+import Cart from './pages/Cart.jsx';
+import Checkout from './pages/Checkout.jsx';
+import OrderHistory from './pages/OrderHistory.jsx';
+import TodoList from './pages/TodoList.jsx';
+import Login from './pages/Login.jsx';
+import Register from './pages/Register.jsx';
+import AdminDashboard from './pages/AdminDashboard.jsx';
+import NotFound from './pages/NotFound.jsx';
+
+export default function App() {
+  return (
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-800">
+      {/* Thanh điều hướng */}
+      <Navbar />
+
+      {/* Nội dung chính của trang */}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/books" element={<Books />} />
+          <Route path="/books/:id" element={<BookDetail />} />
+          <Route path="/cart" element={<Cart />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+
+          {/* Tuyến đường được bảo vệ (yêu cầu đăng nhập) */}
+          <Route
+            path="/checkout"
+            element={
+              <PrivateRoute>
+                <Checkout />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/orders"
+            element={
+              <PrivateRoute>
+                <OrderHistory />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/todos"
+            element={
+              <PrivateRoute>
+                <TodoList />
+              </PrivateRoute>
+            }
+          />
+
+          {/* Tuyến đường Quản trị (yêu cầu quyền Admin) */}
+          <Route
+            path="/admin"
+            element={
+              <AdminRoute>
+                <AdminDashboard />
+              </AdminRoute>
+            }
+          />
+
+          {/* Trang 404 */}
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </main>
+
+      {/* Trợ lý AI Floating Chatbot Widget */}
+      <ChatWindow />
+
+      {/* Chân trang */}
+      <Footer />
+    </div>
+  );
+}
+

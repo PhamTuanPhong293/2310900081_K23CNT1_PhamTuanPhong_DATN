@@ -1,0 +1,23 @@
+{
+  "name": "bookstore-server",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Backend API – Website bán sách trực tuyến tích hợp Chatbot AI & Quản lý công việc",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "seed": "node config/seed.js",
+    "seed:legacy": "node scripts/seed.js"
+  },
+  "author": "Pham Tuan Phong",
+  "license": "ISC",
+  "dependencies": {
+    "@google/genai": "^1.0.0",
+    "bcryptjs": "^2.4.3",
+    "dotenv": "^16.4.7",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.8.4"
+  }
+}
+

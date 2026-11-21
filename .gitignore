@@ -1,0 +1,23 @@
+# Thư mục phụ thuộc
+node_modules/
+
+# Biến môi trường (chứa bí mật)
+.env
+.env.local
+.env.*.local
+
+# Tệp build
+client/dist/
+
+# Tệp log
+*.log
+npm-debug.log*
+
+# Hệ điều hành
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+

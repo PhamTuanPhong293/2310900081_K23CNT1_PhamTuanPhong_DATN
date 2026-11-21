@@ -1,0 +1,32 @@
+======================================================================
+  THƯ MỤC LƯU TRỮ HÌNH ẢNH SÁCH CỦA WEBSITE BOOKSTORE
+  Đường dẫn: client/public/images/books/
+======================================================================
+
+Bạn có thể thêm ảnh mới cho các cuốn sách theo 2 cách cực kỳ đơn giản:
+
+--- CÁCH 1: TẢI TRỰC TIẾP TỪ GIAO DIỆN ADMIN (NHANH NHẤT) ---
+1. Mở trang Admin Dashboard (http://localhost:5173/admin) -> Tab "Quản lý Sách".
+2. Bấm "+ Thêm sách mới" hoặc "Sửa".
+3. Bấm nút "📁 Chọn ảnh từ máy tính", chọn bất kỳ file ảnh nào (.jpg, .png, .webp).
+4. Hệ thống sẽ tự động hiển thị bản xem trước (preview) và lưu vào sách!
+
+--- CÁCH 2: SAO CHÉP FILE ẢNH VÀO THƯ MỤC NÀY ---
+1. Sao chép (Copy) file ảnh của bạn vào thư mục này:
+   c:\2310900081_K23CNT1_PhamTuanPhong_DATN\client\public\images\books\
+2. Đặt tên file ngắn gọn, không dấu cách (ví dụ: sach-moi.jpg).
+3. Trong ô "Đường dẫn ảnh bìa" khi thêm sách, bạn chỉ cần gõ:
+   /images/books/sach-moi.jpg
+
+--- CÁC FILE ẢNH BÌA SÁCH THẬT HIỆN ĐANG CÓ TRONG THƯ MỤC NÀY ---
+1. /images/books/dac-nhan-tam.jpg
+2. /images/books/nha-gia-kim.jpg
+3. /images/books/hoang-tu-be.jpg
+4. /images/books/de-men.jpg
+5. /images/books/khoi-nghiep-tinh-gon.png
+6. /images/books/7-thoi-quen.png
+7. /images/books/kinh-te-hoc.jpg
+8. /images/books/react-nodejs.jpg
+9. /images/books/python-ai.jpg
+10. /images/books/dsa.png
+======================================================================
