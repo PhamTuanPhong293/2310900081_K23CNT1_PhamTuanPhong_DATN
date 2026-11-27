@@ -1,10 +1,10 @@
 # Thư mục phụ thuộc
 node_modules/
 
-# Biến môi trường (chứa bí mật)
+# Biến môi trường (chứa bí mật); giữ lại các file mẫu .env.example
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 
 # Tệp build
 client/dist/

@@ -56,6 +56,21 @@ const bookSchema = new mongoose.Schema(
       default: null,
       index: true,
     },
+    seriesTitle: {
+      type: String,
+      trim: true,
+      default: '',
+      index: true,
+    },
+    volumeNumber: {
+      type: Number,
+      min: 1,
+      default: null,
+      validate: {
+        validator: (value) => value === null || Number.isInteger(value),
+        message: 'Số tập phải là số nguyên dương',
+      },
+    },
     price: {
       type: Number,
       required: [true, 'Giá bán sách là bắt buộc'],
@@ -95,6 +110,11 @@ const bookSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+    previewImages: {
+      type: [String],
+      default: [],
+      select: false,
+    },
     isbn: {
       type: String,
       trim: true,
@@ -112,6 +132,16 @@ const bookSchema = new mongoose.Schema(
     pages: {
       type: Number,
       default: null,
+    },
+    coverType: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    dimensions: {
+      type: String,
+      trim: true,
+      default: '',
     },
     language: {
       type: String,

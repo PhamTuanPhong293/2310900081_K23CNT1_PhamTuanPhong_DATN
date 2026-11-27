@@ -2,13 +2,21 @@ import { api } from './api.js';
 
 export const orderService = {
   // Tạo đơn hàng mới
-  async createOrder({ items, shippingAddress, paymentMethod }) {
-    return await api.post('/api/orders', { items, shippingAddress, paymentMethod });
+  async createOrder({ items, shippingAddress, paymentMethod, couponCode }) {
+    return await api.post('/api/orders', { items, shippingAddress, paymentMethod, couponCode });
+  },
+
+  async confirmDemoPayment(orderId) {
+    return await api.post(`/api/orders/${orderId}/demo-payment/confirm`, {});
   },
 
   // Lấy lịch sử đơn hàng của người dùng hiện tại
   async getMyOrders() {
     return await api.get('/api/orders/my-orders');
+  },
+
+  async getMyOrder(orderId) {
+    return await api.get(`/api/orders/${orderId}/my`);
   },
 
   // Quản lý toàn bộ đơn hàng (Admin)

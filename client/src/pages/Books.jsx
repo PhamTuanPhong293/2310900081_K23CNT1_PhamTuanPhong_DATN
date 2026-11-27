@@ -223,7 +223,7 @@ export default function Books() {
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
           {[...Array(8)].map((_, i) => (
             <div key={i} className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 animate-pulse">
-              <div className="aspect-3/4 bg-slate-200 rounded-xl"></div>
+              <div className="aspect-[3/4] bg-slate-200 rounded-xl"></div>
               <div className="h-4 bg-slate-200 rounded w-3/4"></div>
               <div className="h-3 bg-slate-100 rounded w-1/2"></div>
               <div className="h-5 bg-slate-200 rounded w-1/3"></div>

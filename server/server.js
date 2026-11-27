@@ -6,6 +6,7 @@
 import 'dotenv/config';
 import http from 'node:http';
 import { connectDB } from './config/db.js';
+import { initCollections } from './models/index.js';
 import Router from './utils/router.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { registerAuthRoutes } from './routes/authRoutes.js';
@@ -14,6 +15,9 @@ import { registerOrderRoutes } from './routes/orderRoutes.js';
 import { registerTodoRoutes } from './routes/todoRoutes.js';
 import { registerChatRoutes } from './routes/chatRoutes.js';
 import { registerStatsRoutes } from './routes/statsRoutes.js';
+import { registerCatalogRoutes } from './routes/catalogRoutes.js';
+import { registerAdminUserRoutes } from './routes/adminUserRoutes.js';
+import { registerCouponRoutes } from './routes/couponRoutes.js';
 
 /* ---------- Kiểm tra biến môi trường bắt buộc ---------- */
 const REQUIRED_ENV = ['MONGO_URI', 'JWT_SECRET'];
@@ -38,10 +42,15 @@ registerOrderRoutes(router);
 registerTodoRoutes(router);
 registerChatRoutes(router);
 registerStatsRoutes(router);
+registerCatalogRoutes(router);
+registerAdminUserRoutes(router);
+registerCouponRoutes(router);
 
 /* ---------- Kết nối DB và khởi động server ---------- */
 async function startServer() {
   await connectDB();
+  // Nạp đủ 12 model để MongoDB tạo collection và index ngay khi server chạy
+  await initCollections();
 
   const server = http.createServer(router.handler(CLIENT_ORIGIN));
 

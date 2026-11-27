@@ -2,9 +2,10 @@
  * Tiện ích HTTP: đọc body JSON và gửi phản hồi chuẩn
  */
 
-const MAX_BODY_SIZE = 1 * 1024 * 1024; // 1 MB
+// Cho phép ảnh bìa base64 (tối đa 5 MB) đi kèm dữ liệu sách trong JSON.
+const MAX_BODY_SIZE = 8 * 1024 * 1024; // 8 MB
 
-/** Đọc và parse JSON body từ request, giới hạn 1 MB */
+/** Đọc và parse JSON body từ request, giới hạn 8 MB */
 export function parseBody(req) {
   return new Promise((resolve, reject) => {
     const chunks = [];
@@ -16,7 +17,7 @@ export function parseBody(req) {
       if (size > MAX_BODY_SIZE && !destroyed) {
         destroyed = true;
         req.destroy();
-        const err = new Error('Dữ liệu gửi lên vượt quá giới hạn cho phép (1MB)');
+        const err = new Error('Dữ liệu gửi lên vượt quá giới hạn cho phép (8MB)');
         err.statusCode = 400;
         reject(err);
         return;

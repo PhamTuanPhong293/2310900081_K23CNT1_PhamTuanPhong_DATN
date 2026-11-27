@@ -1,12 +1,48 @@
 import Order from '../models/Order.js';
 import Book from '../models/Book.js';
+import Coupon from '../models/Coupon.js';
+import Payment from '../models/Payment.js';
 import { sendSuccess, sendError } from '../utils/http.js';
 import { isValidObjectId } from '../utils/validators.js';
 
-/** POST /api/orders — Tạo đơn hàng mới với cơ chế trừ kho nguyên tử */
+/** Hoàn kho cho một cuốn sách (không để soldCount âm) */
+function restockBook(bookId, quantity) {
+  return Book.updateOne({ _id: bookId }, [
+    {
+      $set: {
+        stock: { $add: ['$stock', quantity] },
+        soldCount: { $max: [0, { $subtract: ['$soldCount', quantity] }] },
+      },
+    },
+  ]);
+}
+
+/** POST /api/orders — Tạo đơn hàng mới: trừ kho nguyên tử, áp mã giảm giá (nếu có), ghi nhận thanh toán */
 export async function createOrder(req, res, next) {
+  const deducted = []; // Các sách đã trừ kho, dùng để hoàn kho nếu có lỗi
+  let usedCoupon = null;
+  let createdOrder = null;
+
+  // Hoàn tác mọi thay đổi đã thực hiện khi đơn hàng không thể hoàn tất.
+  // Mỗi bước chỉ được xóa khỏi danh sách sau khi hoàn tác thành công, nên gọi lại nhiều lần vẫn an toàn.
+  const rollback = async () => {
+    while (deducted.length > 0) {
+      const d = deducted[deducted.length - 1];
+      await restockBook(d.bookId, d.quantity);
+      deducted.pop();
+    }
+    if (usedCoupon) {
+      await Coupon.updateOne({ _id: usedCoupon._id }, { $inc: { usedCount: -1 } });
+      usedCoupon = null;
+    }
+    if (createdOrder) {
+      await Order.deleteOne({ _id: createdOrder._id });
+      createdOrder = null;
+    }
+  };
+
   try {
-    const { items, shippingAddress, paymentMethod } = req.body;
+    const { items, shippingAddress, paymentMethod, couponCode } = req.body;
 
     if (!Array.isArray(items) || items.length === 0) {
       return sendError(res, 400, 'Danh sách sản phẩm mua không được rỗng');
@@ -22,7 +58,7 @@ export async function createOrder(req, res, next) {
     }
 
     const method = paymentMethod === 'Online' ? 'Online' : 'COD';
-    const paymentStatus = method === 'Online' ? 'Paid' : 'Unpaid';
+    const paymentStatus = 'Unpaid';
 
     // 1. Hợp nhất các sản phẩm trùng bookId và kiểm tra số lượng
     const itemMap = new Map();
@@ -37,31 +73,21 @@ export async function createOrder(req, res, next) {
       itemMap.set(it.bookId, (itemMap.get(it.bookId) || 0) + qty);
     }
 
-    // 2. Trừ kho nguyên tử từng cuốn sách
-    const deductedBooks = []; // Lưu danh sách đã trừ để hoàn kho nếu có lỗi
+    // 2. Trừ kho nguyên tử từng cuốn (chỉ trừ khi còn đủ hàng) và cộng số lượng đã bán
     const finalOrderItems = [];
-    let totalAmount = 0;
+    let subtotal = 0;
 
     for (const [bookId, quantity] of itemMap.entries()) {
-      // Trừ kho nguyên tử chỉ khi stock >= quantity
       const updatedBook = await Book.findOneAndUpdate(
-        { _id: bookId, stock: { $gte: quantity } },
-        { $inc: { stock: -quantity } },
+        { _id: bookId, isActive: { $ne: false }, stock: { $gte: quantity } },
+        { $inc: { stock: -quantity, soldCount: quantity } },
         { new: true }
       );
 
       if (!updatedBook) {
-        // Cuốn sách này bị thiếu hàng! Lấy thông tin sách để báo lỗi
         const bookInfo = await Book.findById(bookId);
         const bookTitle = bookInfo ? `"${bookInfo.title}"` : 'Sách';
-
-        // Hoàn lại kho cho các sách đã trừ trước đó (Rollback)
-        for (const deducted of deductedBooks) {
-          await Book.findByIdAndUpdate(deducted.bookId, {
-            $inc: { stock: deducted.quantity },
-          });
-        }
-
+        await rollback();
         return sendError(
           res,
           400,
@@ -69,34 +95,161 @@ export async function createOrder(req, res, next) {
         );
       }
 
-      deductedBooks.push({ bookId, quantity });
-      const itemSubtotal = updatedBook.price * quantity;
-      totalAmount += itemSubtotal;
+      deducted.push({ bookId, quantity });
+      subtotal += updatedBook.price * quantity;
 
+      // Lưu "ảnh chụp" tên, ảnh, giá tại thời điểm mua để đơn cũ không bị hỏng khi sách thay đổi
       finalOrderItems.push({
         bookId: updatedBook._id,
         title: updatedBook.title,
+        imageUrl: updatedBook.imageUrl,
         quantity,
         price: updatedBook.price,
       });
     }
 
-    // 3. Tạo bản ghi Order
-    const order = await Order.create({
+    // 3. Mã giảm giá (không bắt buộc). Tăng usedCount nguyên tử để hai đơn không cùng dùng lượt cuối.
+    let discountAmount = 0;
+    let appliedCode = '';
+    if (typeof couponCode === 'string' && couponCode.trim()) {
+      const now = new Date();
+      const coupon = await Coupon.findOneAndUpdate(
+        {
+          code: couponCode.trim().toUpperCase(),
+          isActive: true,
+          startDate: { $lte: now },
+          endDate: { $gte: now },
+          minOrderAmount: { $lte: subtotal },
+          $expr: { $lt: ['$usedCount', '$maxUses'] },
+        },
+        { $inc: { usedCount: 1 } },
+        { new: true }
+      );
+
+      if (!coupon) {
+        await rollback();
+        return sendError(
+          res,
+          400,
+          'Mã giảm giá không hợp lệ, đã hết hạn, hết lượt sử dụng hoặc đơn hàng chưa đạt giá trị tối thiểu'
+        );
+      }
+
+      usedCoupon = coupon;
+      appliedCode = coupon.code;
+      discountAmount =
+        coupon.discountType === 'percent' ? Math.floor((subtotal * coupon.value) / 100) : coupon.value;
+      discountAmount = Math.min(discountAmount, subtotal);
+    }
+
+    const shippingFee = 0;
+    const totalAmount = subtotal + shippingFee - discountAmount;
+
+    // 4. Tạo đơn hàng
+    createdOrder = await Order.create({
       userId: req.user._id,
       items: finalOrderItems,
+      subtotal,
+      shippingFee,
+      discountAmount,
+      couponCode: appliedCode,
       totalAmount,
       shippingAddress: {
         fullName: shippingAddress.fullName.trim(),
         phone: shippingAddress.phone.trim(),
         address: shippingAddress.address.trim(),
+        city: typeof shippingAddress.city === 'string' ? shippingAddress.city.trim() : '',
+        district: typeof shippingAddress.district === 'string' ? shippingAddress.district.trim() : '',
+        ward: typeof shippingAddress.ward === 'string' ? shippingAddress.ward.trim() : '',
       },
       paymentMethod: method,
       paymentStatus,
       status: 'Pending',
     });
 
-    sendSuccess(res, order, 201);
+    // 5. Ghi nhận giao dịch. Thanh toán Online chờ khách xác nhận trong màn hình demo QR.
+    await Payment.create({
+      orderId: createdOrder._id,
+      userId: req.user._id,
+      method,
+      amount: totalAmount,
+      status: 'Pending',
+      transactionId: '',
+      paidAt: null,
+    });
+
+    sendSuccess(res, createdOrder, 201);
+  } catch (err) {
+    try {
+      await rollback();
+    } catch {
+      // Bỏ qua lỗi hoàn tác để trả về lỗi gốc cho người dùng
+    }
+    next(err);
+  }
+}
+
+/** POST /api/orders/:id/demo-payment/confirm — Xác nhận thanh toán demo */
+export async function confirmDemoPayment(req, res, next) {
+  try {
+    const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return sendError(res, 404, 'Không tìm thấy đơn hàng yêu cầu');
+    }
+
+    const order = await Order.findOne({ _id: id, userId: req.user._id });
+    if (!order) {
+      return sendError(res, 404, 'Không tìm thấy đơn hàng yêu cầu');
+    }
+    if (order.paymentMethod !== 'Online') {
+      return sendError(res, 400, 'Đơn hàng này không sử dụng thanh toán trực tuyến');
+    }
+    if (order.status === 'Cancelled') {
+      return sendError(res, 400, 'Không thể thanh toán đơn hàng đã bị hủy');
+    }
+
+    if (order.paymentStatus !== 'Paid') {
+      order.paymentStatus = 'Paid';
+      await order.save();
+    }
+    await Payment.updateOne(
+      { orderId: order._id },
+      {
+        $set: {
+          status: 'Success',
+          paidAt: new Date(),
+          transactionId: `SIM-${order.orderCode}`,
+        },
+        $setOnInsert: {
+          orderId: order._id,
+          userId: req.user._id,
+          method: 'Online',
+          amount: order.totalAmount,
+        },
+      },
+      { upsert: true }
+    );
+
+    return sendSuccess(res, order);
+  } catch (err) {
+    next(err);
+  }
+}
+
+/** GET /api/orders/:id/my — Chi tiết đơn hàng của người dùng hiện tại */
+export async function getMyOrderById(req, res, next) {
+  try {
+    const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return sendError(res, 404, 'Không tìm thấy đơn hàng yêu cầu');
+    }
+
+    const order = await Order.findOne({ _id: id, userId: req.user._id });
+    if (!order) {
+      return sendError(res, 404, 'Không tìm thấy đơn hàng yêu cầu');
+    }
+
+    return sendSuccess(res, order);
   } catch (err) {
     next(err);
   }
@@ -145,7 +298,7 @@ export async function updateOrderStatus(req, res, next) {
 
     const current = order.status;
 
-    // Kiểm tra trạng thái cuối cùng không thể đổi tiếp
+    // Trạng thái cuối cùng không thể đổi tiếp
     if (current === 'Delivered' || current === 'Cancelled') {
       return sendError(res, 400, `Không thể thay đổi trạng thái khi đơn hàng đã ở trạng thái "${current}"`);
     }
@@ -167,21 +320,49 @@ export async function updateOrderStatus(req, res, next) {
       );
     }
 
-    // Khi chuyển sang Cancelled -> Hoàn trả tồn kho cho các sách
+    const now = new Date();
+    const wasPaid = order.paymentStatus === 'Paid'; // ghi nhớ trước khi cập nhật
+    const isCod = order.paymentMethod === 'COD';
+    const set = { status };
+    if (status === 'Delivered') {
+      set.deliveredAt = now;
+      if (isCod) set.paymentStatus = 'Paid'; // COD thu tiền khi giao hàng
+    }
+    if (status === 'Cancelled') {
+      set.cancelledAt = now;
+      if (wasPaid) set.paymentStatus = 'Refunded';
+    }
+
+    // Cập nhật nguyên tử: chỉ chuyển khi trạng thái vẫn là `current`.
+    // Nhờ vậy hai admin bấm hủy cùng lúc sẽ không hoàn kho hai lần.
+    const updated = await Order.findOneAndUpdate(
+      { _id: id, status: current },
+      { $set: set, $push: { statusHistory: { status, at: now } } },
+      { new: true }
+    );
+    if (!updated) {
+      return sendError(res, 409, 'Trạng thái đơn hàng vừa được thay đổi, vui lòng tải lại trang');
+    }
+
+    // Hủy đơn: hoàn tồn kho, trả lại lượt dùng mã giảm giá
     if (status === 'Cancelled') {
       for (const item of order.items) {
-        await Book.findByIdAndUpdate(item.bookId, {
-          $inc: { stock: item.quantity },
-        });
+        await restockBook(item.bookId, item.quantity);
+      }
+      if (order.couponCode) {
+        await Coupon.updateOne({ code: order.couponCode, usedCount: { $gt: 0 } }, { $inc: { usedCount: -1 } });
       }
     }
 
-    order.status = status;
-    await order.save();
+    // Đồng bộ trạng thái giao dịch trong collection payments
+    if (status === 'Delivered' && isCod) {
+      await Payment.updateMany({ orderId: order._id }, { $set: { status: 'Success', paidAt: now } });
+    } else if (status === 'Cancelled') {
+      await Payment.updateMany({ orderId: order._id }, { $set: { status: wasPaid ? 'Refunded' : 'Failed' } });
+    }
 
-    sendSuccess(res, order);
+    sendSuccess(res, updated);
   } catch (err) {
     next(err);
   }
 }
-

@@ -1,4 +1,4 @@
-# 📚 BookStore AI — Website Bán Sách Trực Tuyến
+# 📚 Sách Nhà — Sách giấy chọn lọc, giao tận nhà
 
 Đồ án tốt nghiệp: **Phát triển website bán sách trực tuyến tích hợp chatbot AI hỗ trợ tư vấn sách và quản lý công việc cá nhân.**
 
@@ -55,6 +55,11 @@ cp .env.example .env
 | `GEMINI_MODEL` | Tên model Gemini (ví dụ `gemini-2.0-flash`) |
 | `ADMIN_EMAIL` | Email tài khoản admin (dùng cho seed) |
 | `ADMIN_PASSWORD` | Mật khẩu admin ≥ 8 ký tự (dùng cho seed) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE` | Máy chủ email; Gmail thường dùng `smtp.gmail.com`, cổng `587`, `false` |
+| `SMTP_USER`, `SMTP_PASS` | Tài khoản gửi thư và mật khẩu ứng dụng SMTP (Gmail cần App Password) |
+| `SMTP_FROM` | Địa chỉ hiển thị ở trường người gửi; nên trùng với `SMTP_USER` |
+
+Chức năng quên mật khẩu yêu cầu cấu hình SMTP trong `server/.env`. Với Gmail, hãy bật xác minh 2 bước và tạo **Mật khẩu ứng dụng** để điền vào `SMTP_PASS`; không dùng mật khẩu Gmail thông thường. Liên kết đặt lại chỉ sử dụng một lần và hết hạn sau 15 phút.
 
 **Client:** sao chép `client/.env.example` thành `client/.env`:
 

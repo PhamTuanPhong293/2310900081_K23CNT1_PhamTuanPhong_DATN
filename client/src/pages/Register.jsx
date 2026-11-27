@@ -48,7 +48,7 @@ export default function Register() {
             ✍️
           </div>
           <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Tạo tài khoản mới</h1>
-          <p className="text-xs text-slate-600">Gia nhập cộng đồng đọc sách cùng BookStore AI</p>
+          <p className="text-xs text-slate-600">Gia nhập cộng đồng yêu sách của Sách Nhà</p>
         </div>
 
         {error && (

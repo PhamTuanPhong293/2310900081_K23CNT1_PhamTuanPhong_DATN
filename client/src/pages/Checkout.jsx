@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useCart } from '../context/CartContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { orderService } from '../services/orderService.js';
+import { api } from '../services/api.js';
 
 export default function Checkout() {
   const { cart, totalAmount, clearCart } = useCart();
@@ -17,6 +18,9 @@ export default function Checkout() {
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [couponCode, setCouponCode] = useState('');
+  const [coupon, setCoupon] = useState(null);
+  const [couponError, setCouponError] = useState('');
 
   if (cart.length === 0) {
     return (
@@ -32,6 +36,17 @@ export default function Checkout() {
 
   const handleChange = (e) => {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+  };
+
+  const handleApplyCoupon = async () => {
+    setCouponError('');
+    setCoupon(null);
+    try {
+      const result = await api.post('/api/coupons/validate', { code: couponCode, subtotal: totalAmount });
+      setCoupon(result);
+    } catch (err) {
+      setCouponError(err.message || 'Không thể áp dụng mã giảm giá');
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -50,7 +65,7 @@ export default function Checkout() {
         quantity: item.quantity,
       }));
 
-      await orderService.createOrder({
+      const result = await orderService.createOrder({
         items,
         shippingAddress: {
           fullName: formData.fullName.trim(),
@@ -58,11 +73,18 @@ export default function Checkout() {
           address: formData.address.trim(),
         },
         paymentMethod: formData.paymentMethod,
+        couponCode: coupon?.code || '',
       });
 
       // Xóa giỏ hàng và chuyển về trang lịch sử đơn hàng
       clearCart();
-      navigate('/orders?success=1');
+      if (formData.paymentMethod === 'Online') {
+        navigate(`/payment/${result._id}`, {
+          state: { order: result },
+        });
+      } else {
+        navigate('/orders?success=1');
+      }
     } catch (err) {
       setError(err.message || 'Không thể tạo đơn hàng. Vui lòng thử lại.');
     } finally {
@@ -183,8 +205,8 @@ export default function Checkout() {
                   className="mt-1 text-blue-600 focus:ring-blue-500"
                 />
                 <div>
-                  <span className="text-sm font-bold text-slate-800 block">Thanh toán Online (Mô phỏng chuyển khoản / MoMo)</span>
-                  <span className="text-xs text-slate-600">Đơn hàng sẽ được tự động đánh dấu đã thanh toán (Paid) để test hệ thống.</span>
+                  <span className="text-sm font-bold text-slate-800 block">Thanh toán Online (QR chuyển khoản mô phỏng)</span>
+                  <span className="text-xs text-slate-600">Đơn hàng sẽ chờ xác nhận; bước demo không chuyển tiền thật.</span>
                 </div>
               </label>
             </div>
@@ -197,6 +219,18 @@ export default function Checkout() {
             <span>Đơn hàng của bạn</span>
             <span className="text-xs text-blue-600 font-semibold">{cart.length} món</span>
           </h2>
+
+          <div className="space-y-2">
+            <label className="block text-xs font-semibold text-slate-700">Mã giảm giá</label>
+            <div className="flex gap-2">
+              <input value={couponCode} onChange={(e) => { setCouponCode(e.target.value); setCoupon(null); }} placeholder="Nhập mã giảm giá"
+                className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-xs uppercase focus:outline-none focus:border-blue-500" />
+              <button type="button" onClick={handleApplyCoupon} disabled={!couponCode.trim()}
+                className="rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-white disabled:opacity-40">Áp dụng</button>
+            </div>
+            {coupon && <p className="text-xs text-emerald-700">Đã áp dụng {coupon.code}: giảm {new Intl.NumberFormat('vi-VN').format(coupon.discountAmount)}đ</p>}
+            {couponError && <p className="text-xs text-rose-600">{couponError}</p>}
+          </div>
 
           {/* Danh sách rút gọn */}
           <div className="divide-y divide-slate-100 max-h-60 overflow-y-auto pr-1">
@@ -228,6 +262,7 @@ export default function Checkout() {
                 {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(totalAmount)}
               </span>
             </div>
+            {coupon && <div className="flex justify-between text-emerald-700"><span>Giảm giá ({coupon.code}):</span><span className="font-semibold">−{new Intl.NumberFormat('vi-VN').format(coupon.discountAmount)}đ</span></div>}
             <div className="flex justify-between text-slate-600">
               <span>Phí vận chuyển:</span>
               <span className="font-semibold text-emerald-600">Miễn phí</span>
@@ -235,7 +270,7 @@ export default function Checkout() {
             <div className="pt-3 border-t border-slate-100 flex justify-between items-baseline">
               <span className="text-sm font-bold text-slate-900">Tổng thanh toán:</span>
               <span className="text-xl font-extrabold text-blue-600">
-                {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(totalAmount)}
+                {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(coupon?.totalAmount ?? totalAmount)}
               </span>
             </div>
           </div>

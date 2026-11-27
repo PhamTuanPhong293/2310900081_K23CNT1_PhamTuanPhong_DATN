@@ -171,12 +171,17 @@ const orderSchema = new mongoose.Schema(
   }
 );
 
-// Tự động tạo mã orderCode dễ đọc nếu chưa có trước khi lưu
+// Tự động tạo mã orderCode dễ đọc nếu chưa có trước khi lưu.
+// Dùng 6 ký tự ngẫu nhiên (chữ và số) vì 3 chữ số dễ trùng khi có khoảng 40 đơn trong một ngày,
+// và orderCode có unique index nên trùng sẽ làm đặt hàng thất bại.
 orderSchema.pre('save', function (next) {
   if (!this.orderCode) {
     const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-    const randomHex = Math.floor(Math.random() * 1000).toString().padStart(3, '0');
-    this.orderCode = `ORD-${dateStr}-${randomHex}`;
+    const random = Math.random().toString(36).slice(2, 8).toUpperCase().padEnd(6, '0');
+    this.orderCode = `ORD-${dateStr}-${random}`;
+  }
+  if (this.isNew && (!this.statusHistory || this.statusHistory.length === 0)) {
+    this.statusHistory = [{ status: this.status || 'Pending', at: new Date() }];
   }
   next();
 });

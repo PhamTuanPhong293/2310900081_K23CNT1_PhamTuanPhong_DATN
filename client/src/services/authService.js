@@ -21,6 +21,14 @@ export const authService = {
     return data;
   },
 
+  async requestPasswordReset(email) {
+    return await api.post('/api/auth/forgot-password', { email });
+  },
+
+  async resetPassword(token, password) {
+    return await api.post('/api/auth/reset-password', { token, password });
+  },
+
   // Lấy thông tin tài khoản hiện tại
   async getMe() {
     return await api.get('/api/auth/me');

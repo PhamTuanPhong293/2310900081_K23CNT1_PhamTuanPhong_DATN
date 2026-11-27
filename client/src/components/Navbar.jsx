@@ -32,16 +32,16 @@ export default function Navbar() {
           
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2 group shrink-0">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20 group-hover:scale-105 transition-transform">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#E4E0D8] bg-[#F1F0EC] text-[#65594D] shadow-md shadow-[#65594D]/10 transition-transform group-hover:scale-105">
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
               </svg>
             </div>
             <div className="flex flex-col">
-              <span className="font-extrabold text-xl tracking-tight bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
-                BookStore<span className="text-amber-500">AI</span>
+              <span className="text-xl font-extrabold tracking-tight text-[#51483F] transition-colors group-hover:text-[#765F49]">
+                Sách Nhà
               </span>
-              <span className="text-[10px] text-slate-600 font-medium -mt-1 hidden sm:inline">Nhà Sách Trực Tuyến</span>
+              <span className="text-[10px] text-slate-600 font-medium -mt-1 hidden sm:inline">Sách giấy chọn lọc, giao tận nhà</span>
             </div>
           </Link>
 
@@ -80,6 +80,8 @@ export default function Navbar() {
             >
               Kho sách
             </Link>
+            <Link to="/categories" className="px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-blue-600 hover:bg-slate-50">Thể loại</Link>
+            <Link to="/authors" className="px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-blue-600 hover:bg-slate-50">Tác giả</Link>
 
             {user && (
               <>
@@ -152,6 +154,7 @@ export default function Navbar() {
                     Đăng xuất
                   </button>
                 </div>
+                <Link to="/account" className="hidden group-hover:block absolute right-16 top-full whitespace-nowrap rounded-lg border bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-lg hover:text-blue-600">Tài khoản của tôi</Link>
               </div>
             ) : (
               <div className="flex items-center gap-2">
@@ -204,8 +207,11 @@ export default function Navbar() {
             <Link to="/books" onClick={() => setMobileMenuOpen(false)} className="px-3 py-2 text-sm font-medium text-slate-700 rounded-lg hover:bg-slate-100">
               Kho sách
             </Link>
+            <Link to="/categories" onClick={() => setMobileMenuOpen(false)} className="px-3 py-2 text-sm font-medium text-slate-700 rounded-lg hover:bg-slate-100">Thể loại sách</Link>
+            <Link to="/authors" onClick={() => setMobileMenuOpen(false)} className="px-3 py-2 text-sm font-medium text-slate-700 rounded-lg hover:bg-slate-100">Tác giả</Link>
             {user && (
               <>
+                <Link to="/account" onClick={() => setMobileMenuOpen(false)} className="px-3 py-2 text-sm font-medium text-slate-700 rounded-lg hover:bg-slate-100">Tài khoản của tôi</Link>
                 <Link to="/todos" onClick={() => setMobileMenuOpen(false)} className="px-3 py-2 text-sm font-medium text-slate-700 rounded-lg hover:bg-slate-100">
                   Quản lý công việc (Todo)
                 </Link>
@@ -215,9 +221,11 @@ export default function Navbar() {
               </>
             )}
             {isAdmin && (
-              <Link to="/admin" onClick={() => setMobileMenuOpen(false)} className="px-3 py-2 text-sm font-semibold text-purple-600 rounded-lg hover:bg-purple-50">
-                Quản trị Admin Dashboard
-              </Link>
+              <>
+                <Link to="/admin" onClick={() => setMobileMenuOpen(false)} className="px-3 py-2 text-sm font-semibold text-purple-600 rounded-lg hover:bg-purple-50">Quản trị Admin Dashboard</Link>
+                <Link to="/admin/accounts" onClick={() => setMobileMenuOpen(false)} className="px-3 py-2 text-sm font-semibold text-purple-600 rounded-lg hover:bg-purple-50">Quản lý tài khoản</Link>
+                <Link to="/admin/coupons" onClick={() => setMobileMenuOpen(false)} className="px-3 py-2 text-sm font-semibold text-purple-600 rounded-lg hover:bg-purple-50">Mã giảm giá</Link>
+              </>
             )}
             {user ? (
               <button

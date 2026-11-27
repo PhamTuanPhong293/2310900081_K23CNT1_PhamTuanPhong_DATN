@@ -14,11 +14,14 @@ export default function BookDetail() {
 
   const [book, setBook] = useState(null);
   const [relatedBooks, setRelatedBooks] = useState([]);
+  const [seriesBooks, setSeriesBooks] = useState([]);
   const [quantity, setQuantity] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [message, setMessage] = useState(null);
   const [warningMessage, setWarningMessage] = useState(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewIndex, setPreviewIndex] = useState(0);
 
   // Tab điều hướng: 'desc' | 'info' | 'reviews'
   const [activeTab, setActiveTab] = useState('desc');
@@ -44,6 +47,12 @@ export default function BookDetail() {
       if (data.category) {
         const res = await bookService.getBooks({ category: data.category, limit: 4 });
         setRelatedBooks((res.items || []).filter((b) => b._id !== data._id));
+      }
+      if (data.seriesTitle) {
+        const seriesRes = await bookService.getBooks({ seriesTitle: data.seriesTitle, limit: 20 });
+        setSeriesBooks((seriesRes.items || []).filter((b) => b._id !== data._id).sort((a, b) => (a.volumeNumber || 0) - (b.volumeNumber || 0)));
+      } else {
+        setSeriesBooks([]);
       }
     } catch (err) {
       setError(err.message || 'Không tìm thấy sách yêu cầu');
@@ -167,6 +176,7 @@ export default function BookDetail() {
     style: 'currency',
     currency: 'VND',
   }).format(book.price);
+  const previewImages = Array.isArray(book.previewImages) ? book.previewImages : [];
 
   return (
     <div className="space-y-10 pb-16">
@@ -187,11 +197,11 @@ export default function BookDetail() {
         
         {/* Ảnh bìa sách */}
         <div className="md:col-span-5 flex flex-col items-center">
-          <div className="w-full max-w-sm aspect-3/4 rounded-2xl overflow-hidden shadow-md border border-slate-100 bg-slate-50 relative group">
+          <div className="w-full max-w-sm aspect-[3/4] rounded-2xl overflow-hidden shadow-md border border-slate-100 bg-slate-50 relative group">
             <img
               src={book.imageUrl || 'https://placehold.co/300x400?text=Book+Cover'}
               alt={book.title}
-              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+              className="w-full h-full object-contain p-3 transition-transform duration-300 group-hover:scale-[1.02]"
               onError={(e) => {
                 e.target.onerror = null;
                 e.target.src = 'https://placehold.co/300x400?text=Book+Cover';
@@ -227,6 +237,11 @@ export default function BookDetail() {
             <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 leading-snug">
               {book.title}
             </h1>
+            {(book.seriesTitle || book.volumeNumber) && (
+              <p className="text-sm font-semibold text-indigo-700">
+                {book.seriesTitle || 'Bộ sách'}{book.volumeNumber ? ` · Tập ${book.volumeNumber}` : ''}
+              </p>
+            )}
 
             {/* Tác giả & Tồn kho */}
             <div className="flex flex-wrap items-center gap-4 text-xs text-slate-600 pb-3 border-b border-slate-100">
@@ -347,6 +362,32 @@ export default function BookDetail() {
         </div>
       </div>
 
+      {previewImages.length > 0 && (
+        <section className="rounded-3xl border border-indigo-100 bg-gradient-to-br from-indigo-50/70 to-white p-5 sm:p-7">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-extrabold text-slate-900">📖 Đọc thử vài trang</h2>
+              <p className="mt-1 text-xs text-slate-500">Xem trước một phần nội dung của sách bản in trước khi đặt mua.</p>
+            </div>
+            <span className="rounded-full bg-indigo-100 px-3 py-1 text-xs font-bold text-indigo-700">{previewImages.length} trang mẫu</span>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            {previewImages.map((image, index) => (
+              <button
+                key={index}
+                type="button"
+                onClick={() => { setPreviewIndex(index); setPreviewOpen(true); }}
+                className="group relative h-40 w-28 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:h-48 sm:w-32"
+                aria-label={`Mở trang xem thử ${index + 1}`}
+              >
+                <img src={image} alt={`Trang xem thử ${index + 1}`} className="h-full w-full object-cover" />
+                <span className="absolute inset-x-0 bottom-0 bg-slate-900/70 py-1.5 text-xs font-bold text-white">Trang {index + 1} · Phóng to</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* ─── TAB SECTION: MÔ TẢ / THÔNG TIN CHI TIẾT / ĐÁNH GIÁ ──────────────── */}
       <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
         {/* Tab Headers */}
@@ -407,25 +448,25 @@ export default function BookDetail() {
                 <div className="flex py-3 px-4 bg-slate-50/50">
                   <span className="w-40 font-semibold text-slate-500">Mã ISBN</span>
                   <span className="font-mono font-bold text-slate-800">
-                    {book.isbn || '978-604-0-12890-4'}
+                    {book.isbn || 'Chưa cập nhật'}
                   </span>
                 </div>
                 <div className="flex py-3 px-4">
                   <span className="w-40 font-semibold text-slate-500">Nhà xuất bản</span>
                   <span className="font-bold text-slate-800">
-                    {book.publisher || 'NXB Tri Thức & Văn Hóa'}
+                    {book.publisher || 'Chưa cập nhật'}
                   </span>
                 </div>
                 <div className="flex py-3 px-4 bg-slate-50/50">
                   <span className="w-40 font-semibold text-slate-500">Năm xuất bản</span>
                   <span className="text-slate-800">
-                    {book.publishedYear || 2024}
+                    {book.publishedYear || 'Chưa cập nhật'}
                   </span>
                 </div>
                 <div className="flex py-3 px-4">
                   <span className="w-40 font-semibold text-slate-500">Số trang</span>
                   <span className="font-bold text-slate-800">
-                    {book.pages ? `${book.pages} trang` : '328 trang'}
+                    {book.pages ? `${book.pages} trang` : 'Chưa cập nhật'}
                   </span>
                 </div>
                 <div className="flex py-3 px-4 bg-slate-50/50">
@@ -448,11 +489,11 @@ export default function BookDetail() {
                 </div>
                 <div className="flex py-3 px-4">
                   <span className="w-40 font-semibold text-slate-500">Hình thức bìa</span>
-                  <span className="text-slate-800">Bìa mềm cao cấp, cán mờ</span>
+                  <span className="text-slate-800">{book.coverType || 'Chưa cập nhật'}</span>
                 </div>
                 <div className="flex py-3 px-4 bg-slate-50/50">
                   <span className="w-40 font-semibold text-slate-500">Kích thước</span>
-                  <span className="text-slate-800">14 x 20.5 cm</span>
+                  <span className="text-slate-800">{book.dimensions || 'Chưa cập nhật'}</span>
                 </div>
               </div>
             </div>
@@ -635,6 +676,15 @@ export default function BookDetail() {
       </div>
 
       {/* Sách tương tự cùng thể loại */}
+      {seriesBooks.length > 0 && (
+        <section className="space-y-4">
+          <h2 className="text-lg sm:text-xl font-extrabold text-slate-900">Các tập trong bộ {book.seriesTitle}</h2>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+            {seriesBooks.map((item) => <BookCard key={item._id} book={item} />)}
+          </div>
+        </section>
+      )}
+
       {relatedBooks.length > 0 && (
         <section className="space-y-4 pt-6">
           <h2 className="text-xl font-extrabold text-slate-900">
@@ -646,6 +696,24 @@ export default function BookDetail() {
             ))}
           </div>
         </section>
+      )}
+
+      {previewOpen && previewImages.length > 0 && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/85 p-4" onClick={() => setPreviewOpen(false)}>
+          <div className="relative flex max-h-full w-full max-w-5xl flex-col items-center gap-3" onClick={(event) => event.stopPropagation()}>
+            <div className="flex w-full items-center justify-between text-sm font-semibold text-white">
+              <span>{book.title} · Trang {previewIndex + 1}/{previewImages.length}</span>
+              <button type="button" onClick={() => setPreviewOpen(false)} className="rounded-lg bg-white/10 px-3 py-1.5 hover:bg-white/20" aria-label="Đóng xem thử">✕ Đóng</button>
+            </div>
+            <img src={previewImages[previewIndex]} alt={`Trang xem thử ${previewIndex + 1}`} className="max-h-[78vh] max-w-full rounded-lg bg-white object-contain shadow-2xl" />
+            {previewImages.length > 1 && (
+              <div className="flex items-center gap-3">
+                <button type="button" onClick={() => setPreviewIndex((index) => (index - 1 + previewImages.length) % previewImages.length)} className="rounded-lg bg-white/10 px-4 py-2 text-sm font-bold text-white hover:bg-white/20">← Trang trước</button>
+                <button type="button" onClick={() => setPreviewIndex((index) => (index + 1) % previewImages.length)} className="rounded-lg bg-white/10 px-4 py-2 text-sm font-bold text-white hover:bg-white/20">Trang sau →</button>
+              </div>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );

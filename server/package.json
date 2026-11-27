@@ -7,8 +7,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "seed": "node config/seed.js",
-    "seed:legacy": "node scripts/seed.js"
+    "seed": "node config/seed.js"
   },
   "author": "Pham Tuan Phong",
   "license": "ISC",
@@ -17,7 +16,7 @@
     "bcryptjs": "^2.4.3",
     "dotenv": "^16.4.7",
     "jsonwebtoken": "^9.0.2",
-    "mongoose": "^8.8.4"
+    "mongoose": "^8.8.4",
+    "nodemailer": "^10.6.1"
   }
 }
-

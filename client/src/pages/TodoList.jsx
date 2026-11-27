@@ -4,7 +4,8 @@ import TodoItem from '../components/TodoItem.jsx';
 
 export default function TodoList() {
   const [todos, setTodos] = useState([]);
-  const [filter, setFilter] = useState('ALL'); // ALL | In-progress | Done
+  const [filter, setFilter] = useState('ALL'); // ALL | Pending | In-progress | Done
+  const [searchText, setSearchText] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -121,14 +122,16 @@ export default function TodoList() {
   // Thống kê tiến độ theo mẫu thiết kế
   const totalCount = todos.length;
   const doneCount = todos.filter((t) => t.status === 'Done').length;
-  const pendingCount = totalCount - doneCount; // Đang cần thực hiện
+  const pendingCount = todos.filter((t) => t.status === 'Pending').length;
+  const inProgressCount = todos.filter((t) => t.status === 'In-progress').length;
+  const activeCount = pendingCount + inProgressCount;
   const progressPercent = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
 
   // Lọc theo tab
   const filteredTodos = todos.filter((t) => {
-    if (filter === 'ALL') return true;
-    if (filter === 'In-progress') return t.status !== 'Done';
-    if (filter === 'Done') return t.status === 'Done';
+    if (filter !== 'ALL' && t.status !== filter) return false;
+    const query = searchText.trim().toLocaleLowerCase('vi');
+    if (query && !`${t.title} ${t.bookTitle || ''}`.toLocaleLowerCase('vi').includes(query)) return false;
     return true;
   });
 
@@ -150,7 +153,7 @@ export default function TodoList() {
         <div className="flex items-center gap-2.5 shrink-0">
           <button
             onClick={() => setAiModalOpen(true)}
-            className="px-3.5 py-2.5 bg-indigo-50/80 hover:bg-indigo-100 text-indigo-700 font-bold text-xs rounded-xl border border-indigo-200/80 transition-all flex items-center gap-1.5 shadow-2xs"
+            className="flex items-center gap-1.5 rounded-xl border border-[#E8D8CE] bg-[#FCF5F0] px-3.5 py-2.5 text-xs font-bold text-[#91452E] shadow-sm transition-all hover:border-[#C98A6F] hover:bg-[#F8EAE0]"
           >
             <span className="text-sm">✨</span>
             <span>AI Tạo Lộ Trình Đọc Sách</span>
@@ -158,7 +161,7 @@ export default function TodoList() {
 
           <button
             onClick={() => setAddModalOpen(true)}
-            className="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5"
+            className="flex items-center gap-1.5 rounded-xl bg-[#A95135] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-[#91452E]"
           >
             <span className="text-sm">⊕</span>
             <span>Thêm Đầu Việc</span>
@@ -184,7 +187,7 @@ export default function TodoList() {
           </div>
 
           <div className="my-2">
-            <span className="text-3xl font-extrabold text-slate-900 tracking-tight">
+              <span className="text-3xl font-extrabold tracking-tight text-[#51483F]">
               {progressPercent}%
             </span>
           </div>
@@ -192,7 +195,7 @@ export default function TodoList() {
           {/* Thanh Progress bar bo tròn */}
           <div className="w-full h-2 bg-slate-200/80 rounded-full overflow-hidden">
             <div
-              className="h-full bg-indigo-600 rounded-full transition-all duration-700"
+              className="h-full rounded-full bg-gradient-to-r from-[#9A4D32] to-[#C96E45] transition-all duration-700"
               style={{ width: `${progressPercent}%` }}
             ></div>
           </div>
@@ -202,12 +205,12 @@ export default function TodoList() {
         <div className="bg-slate-50/80 rounded-2xl p-5 border border-slate-100 shadow-2xs flex flex-col justify-between">
           <span className="text-xs text-slate-500 font-medium">Đang cần thực hiện</span>
           <div className="my-2 flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold text-indigo-600 tracking-tight">
-              {pendingCount}
+            <span className="text-3xl font-extrabold tracking-tight text-[#A95135]">
+              {activeCount}
             </span>
             <span className="text-xs text-slate-600 font-medium">mục tiêu chưa xong</span>
           </div>
-          <span className="text-[11px] text-slate-400">Duy trì 20-30 phút mỗi ngày</span>
+          <span className="text-[11px] text-slate-400">{pendingCount} chưa bắt đầu · {inProgressCount} đang đọc</span>
         </div>
 
         {/* Card 3: Đã hoàn thành */}
@@ -224,8 +227,8 @@ export default function TodoList() {
       </div>
 
       {/* 3. Thanh Tab lọc trạng thái */}
-      <div className="flex items-center gap-1.5 pt-1">
-        <div className="bg-slate-100/90 p-1 rounded-xl inline-flex text-xs font-semibold">
+      <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
+        <div className="inline-flex max-w-full gap-1 overflow-x-auto rounded-xl bg-[#F5F1ED] p-1 text-xs font-semibold">
           <button
             onClick={() => setFilter('ALL')}
             className={`px-3.5 py-1.5 rounded-lg transition-all ${
@@ -237,6 +240,16 @@ export default function TodoList() {
             Tất cả ({totalCount})
           </button>
           <button
+            onClick={() => setFilter('Pending')}
+            className={`px-3.5 py-1.5 rounded-lg transition-all ${
+              filter === 'Pending'
+                ? 'bg-white text-slate-900 shadow-xs font-bold'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Chưa bắt đầu ({pendingCount})
+          </button>
+          <button
             onClick={() => setFilter('In-progress')}
             className={`px-3.5 py-1.5 rounded-lg transition-all ${
               filter === 'In-progress'
@@ -244,7 +257,7 @@ export default function TodoList() {
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            Đang thực hiện ({pendingCount})
+            Đang thực hiện ({inProgressCount})
           </button>
           <button
             onClick={() => setFilter('Done')}
@@ -257,19 +270,27 @@ export default function TodoList() {
             Đã xong ({doneCount})
           </button>
         </div>
+        <input
+          type="search"
+          value={searchText}
+          onChange={(e) => setSearchText(e.target.value)}
+          placeholder="Tìm công việc hoặc tên sách..."
+          aria-label="Tìm công việc hoặc tên sách"
+          className="w-full rounded-xl border border-[#E8D8CE] bg-white px-3.5 py-2 text-xs outline-none transition placeholder:text-slate-400 focus:border-[#B85B39] focus:ring-2 focus:ring-[#B85B39]/15 sm:max-w-xs"
+        />
       </div>
 
       {/* 4. Danh sách các đầu việc (Tasks List) */}
       {loading ? (
         <div className="py-16 flex justify-center">
-          <div className="w-8 h-8 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+          <div className="h-8 w-8 animate-spin rounded-full border-3 border-[#B85B39] border-t-transparent"></div>
         </div>
       ) : filteredTodos.length === 0 ? (
         <div className="py-20 text-center bg-white rounded-3xl border border-slate-200/80 p-8 space-y-3">
           <span className="text-3xl">📖</span>
-          <h3 className="font-bold text-slate-800 text-sm">Chưa có mục tiêu nào trong danh mục này</h3>
+          <h3 className="font-bold text-slate-800 text-sm">{searchText ? 'Không tìm thấy công việc phù hợp' : 'Chưa có mục tiêu nào trong danh mục này'}</h3>
           <p className="text-xs text-slate-500 max-w-sm mx-auto">
-            Bấm "Thêm Đầu Việc" hoặc dùng tính năng "AI Tạo Lộ Trình" để bắt đầu kế hoạch đọc sách nhé!
+            {searchText ? 'Thử từ khóa khác hoặc xóa nội dung tìm kiếm.' : 'Bấm "Thêm Đầu Việc" hoặc dùng tính năng "AI Tạo Lộ Trình" để bắt đầu kế hoạch đọc sách nhé!'}
           </p>
         </div>
       ) : (
@@ -311,7 +332,7 @@ export default function TodoList() {
                   placeholder="Ví dụ: Đọc Chương 1-3: 'Hiệu ứng lãi kép của thói quen'"
                   value={addForm.title}
                   onChange={(e) => setAddForm({ ...addForm, title: e.target.value })}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-indigo-500 transition-colors"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 transition-colors focus:border-[#B85B39] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#B85B39]/15"
                 />
               </div>
 
@@ -333,7 +354,7 @@ export default function TodoList() {
                     type="date"
                     value={addForm.dueDate}
                     onChange={(e) => setAddForm({ ...addForm, dueDate: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-indigo-500 text-xs"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs transition-colors focus:border-[#B85B39] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#B85B39]/15"
                   />
                 </div>
                 <div>
@@ -341,7 +362,7 @@ export default function TodoList() {
                   <select
                     value={addForm.priority}
                     onChange={(e) => setAddForm({ ...addForm, priority: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-indigo-500 text-xs font-semibold"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold transition-colors focus:border-[#B85B39] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#B85B39]/15"
                   >
                     <option value="High">Ưu tiên cao</option>
                     <option value="Medium">Trung bình</option>
@@ -374,10 +395,10 @@ export default function TodoList() {
       {/* ================= MODAL: AI TẠO LỘ TRÌNH ĐỌC SÁCH ================= */}
       {aiModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-2xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl animate-scale-up border border-indigo-100">
+          <div className="max-w-md w-full space-y-4 rounded-3xl border border-[#E8D8CE] bg-white p-6 shadow-2xl animate-scale-up">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-base">
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FCF5F0] text-base text-[#A95135]">
                   ✨
                 </div>
                 <h3 className="font-extrabold text-base text-slate-900">
@@ -405,7 +426,7 @@ export default function TodoList() {
                   placeholder="Ví dụ: Atomic Habits, Nhà Giả Kim, Clean Code..."
                   value={aiBookTitle}
                   onChange={(e) => setAiBookTitle(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-indigo-500 transition-colors"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 transition-colors focus:border-[#B85B39] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#B85B39]/15"
                 />
               </div>
 
@@ -419,7 +440,7 @@ export default function TodoList() {
                       onClick={() => setAiDays(d)}
                       className={`py-2 text-xs font-bold rounded-xl border transition-all ${
                         aiDays === d
-                          ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                          ? 'border-[#A95135] bg-[#A95135] text-white shadow-sm'
                           : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
                       }`}
                     >
@@ -440,7 +461,7 @@ export default function TodoList() {
                 <button
                   type="submit"
                   disabled={!aiBookTitle.trim() || generatingAi}
-                  className="px-5 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold rounded-xl text-xs shadow-md shadow-indigo-500/20 flex items-center gap-1.5 disabled:opacity-50"
+                  className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#9A4D32] to-[#C96E45] px-5 py-2 text-xs font-bold text-white shadow-md shadow-[#9A4D32]/20 transition hover:from-[#87422C] hover:to-[#B85B39] disabled:opacity-50"
                 >
                   {generatingAi ? (
                     <>

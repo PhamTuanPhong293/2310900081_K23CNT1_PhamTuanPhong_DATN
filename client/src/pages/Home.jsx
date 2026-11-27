@@ -39,79 +39,98 @@ export default function Home() {
   };
 
   return (
-    <div className="space-y-16 pb-20">
+    <div className="space-y-14 pb-16 sm:space-y-16 sm:pb-20">
       
       {/* 1. Hero Banner */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-blue-700 via-indigo-700 to-purple-800 text-white p-8 sm:p-14 shadow-xl shadow-blue-900/10">
-        <div className="relative z-10 max-w-2xl space-y-5">
-          <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur border border-white/20 px-3.5 py-1.5 rounded-full text-xs font-semibold">
-            <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-            Tích hợp Chatbot AI Gemini 2.0 & Quản lý Todo
+      <section className="relative overflow-hidden rounded-3xl border border-amber-100 bg-gradient-to-br from-amber-50 via-orange-50 to-blue-50 p-8 text-slate-900 shadow-xl shadow-amber-900/5 sm:p-12 lg:p-14">
+        <div className="relative z-10 grid items-center gap-8 md:grid-cols-12">
+          <div className="space-y-5 md:col-span-7">
+          <div className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-white/80 px-3.5 py-1.5 text-xs font-semibold text-amber-900">
+            <span className="h-2 w-2 rounded-full bg-emerald-500"></span>
+            Sách giấy chọn lọc · Giao tận nhà
           </div>
 
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
-            Nâng tầm tri thức <br />
-            <span className="text-amber-400">Chọn sách thông minh</span> cùng AI
+          <h1 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl">
+            Chọn cuốn sách hay <br />
+            <span className="text-blue-700">Nhận sách tận nhà</span>
           </h1>
 
-          <p className="text-sm sm:text-base text-blue-100 max-w-xl leading-relaxed">
-            Hàng ngàn đầu sách chọn lọc phong phú. Nhận gợi ý sách được cá nhân hóa qua trợ lý AI và theo dõi mục tiêu đọc sách mỗi ngày.
+          <p className="max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base">
+            Khám phá sách bản in theo thể loại, xem thông tin từng cuốn và đặt mua trực tuyến. Trợ lý Sách Nhà luôn sẵn sàng giúp bạn chọn sách phù hợp.
           </p>
 
           <div className="pt-2 flex flex-wrap items-center gap-4">
             <Link
               to="/books"
-              className="px-7 py-3.5 bg-amber-400 hover:bg-amber-300 text-slate-900 font-extrabold text-sm rounded-xl shadow-lg hover:shadow-xl transition-all transform hover:-translate-y-0.5 flex items-center gap-2"
+              className="flex items-center gap-2 rounded-xl bg-blue-700 px-7 py-3.5 text-sm font-extrabold text-white shadow-lg transition-all hover:-translate-y-0.5 hover:bg-blue-800 hover:shadow-xl"
             >
-              <span>Vào kho sách ngay</span>
+              <span>Khám phá kho sách</span>
               <span>→</span>
             </Link>
             <Link
-              to="/todos"
-              className="px-6 py-3.5 bg-white/10 hover:bg-white/20 backdrop-blur border border-white/20 text-white font-bold text-sm rounded-xl transition-all"
+              to="/categories"
+              className="rounded-xl border border-slate-300 bg-white/80 px-6 py-3.5 text-sm font-bold text-slate-700 transition-all hover:border-blue-300 hover:bg-white hover:text-blue-700"
             >
-              Lên lịch đọc sách
+              Xem theo thể loại
             </Link>
           </div>
 
-          <div className="pt-2 flex items-center gap-6 text-xs text-blue-200">
-            <span>✓ Giao hàng toàn quốc</span>
-            <span>✓ Hỗ trợ tư vấn 24/7</span>
-            <span>✓ Đổi trả miễn phí 7 ngày</span>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-xs font-medium text-slate-600">
+            <span>✓ Sách bản in</span>
+            <span>✓ Đặt mua trực tuyến</span>
+            <span>✓ Giao sách tận nhà</span>
+          </div>
+          </div>
+
+          <div className="relative hidden h-72 items-center justify-center md:col-span-5 md:flex" aria-hidden="true">
+            <div className="absolute h-64 w-64 rounded-full bg-amber-200/50 blur-2xl" />
+            <div className="absolute left-7 top-12 z-10 h-52 w-36 -rotate-12 overflow-hidden rounded-xl border-4 border-white bg-white shadow-xl">
+              {featuredBooks[1]?.imageUrl ? <img src={featuredBooks[1].imageUrl} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center bg-emerald-100 text-5xl">📗</div>}
+            </div>
+            <div className="absolute right-7 top-12 z-10 h-52 w-36 rotate-12 overflow-hidden rounded-xl border-4 border-white bg-white shadow-xl">
+              {featuredBooks[2]?.imageUrl ? <img src={featuredBooks[2].imageUrl} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center bg-rose-100 text-5xl">📕</div>}
+            </div>
+            <div className="absolute top-3 z-20 h-60 w-40 overflow-hidden rounded-xl border-4 border-white bg-white shadow-2xl">
+              {featuredBooks[0]?.imageUrl ? <img src={featuredBooks[0].imageUrl} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center bg-blue-100 text-6xl">📘</div>}
+            </div>
+            <div className="absolute bottom-0 z-30 rounded-full border border-slate-100 bg-white px-4 py-2 text-xs font-bold text-slate-700 shadow-lg">
+              📦 Đặt sách · Nhận tại nhà
+            </div>
           </div>
         </div>
 
         {/* Nền hiệu ứng trang trí */}
-        <div className="absolute -right-10 -bottom-10 w-96 h-96 bg-white/5 rounded-full blur-3xl pointer-events-none"></div>
+        <div className="pointer-events-none absolute -bottom-16 -right-10 h-80 w-80 rounded-full bg-blue-200/30 blur-3xl" />
       </section>
 
       {/* 2. Danh Mục Thể Loại Nổi Bật (Category Highlights) */}
       <section className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-end justify-between gap-3">
           <div>
-            <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">Khám Phá Theo Thể Loại</h2>
-            <p className="text-xs text-slate-600 mt-0.5">Tìm kiếm tác phẩm theo lĩnh vực bạn quan tâm</p>
+            <p className="mb-1 text-[10px] font-extrabold uppercase tracking-[0.18em] text-amber-700">Chọn theo sở thích</p>
+            <h2 className="text-xl font-extrabold text-slate-900 sm:text-2xl">Khám phá thể loại</h2>
+            <p className="mt-1 text-xs text-slate-600 sm:text-sm">Tìm cuốn sách phù hợp với điều bạn quan tâm</p>
           </div>
-          <Link to="/books" className="text-xs font-bold text-blue-600 hover:underline">
+          <Link to="/categories" className="shrink-0 rounded-full px-2 py-1 text-[11px] font-bold text-blue-700 transition hover:bg-blue-50 hover:text-blue-800 sm:text-xs">
             Xem tất cả thể loại →
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
           {categories.map((cat) => (
             <Link
               key={cat}
               to={`/books?category=${encodeURIComponent(cat)}`}
-              className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-md hover:border-blue-400 transition-all group flex items-center gap-4"
+              className="group flex items-center gap-3 rounded-2xl border border-amber-100/80 bg-white p-3 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2 sm:gap-4 sm:p-5"
             >
-              <div className="w-12 h-12 rounded-xl bg-blue-50 text-2xl flex items-center justify-center group-hover:scale-110 transition-transform">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-xl transition group-hover:scale-105 group-hover:bg-amber-100 sm:h-12 sm:w-12 sm:text-2xl">
                 {categoryIcons[cat] || '📚'}
               </div>
-              <div>
-                <h3 className="font-bold text-sm text-slate-800 group-hover:text-blue-600 transition-colors">
+              <div className="min-w-0">
+                <h3 className="truncate text-xs font-bold text-slate-800 transition-colors group-hover:text-amber-800 sm:text-sm">
                   {cat}
                 </h3>
-                <span className="text-[11px] text-slate-600 font-medium">Khám phá sách</span>
+                <span className="mt-0.5 block text-[10px] font-medium text-slate-500 sm:text-[11px]">Khám phá sách</span>
               </div>
             </Link>
           ))}
@@ -120,14 +139,15 @@ export default function Home() {
 
       {/* 3. Sách Nổi Bật & Bán Chạy (Featured Books) */}
       <section className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-end justify-between gap-3">
           <div>
-            <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 flex items-center gap-2">
-              <span>🔥</span> Sách Nổi Bật & Bán Chạy
+            <p className="mb-1 text-[10px] font-extrabold uppercase tracking-[0.18em] text-amber-700">Được Sách Nhà tuyển chọn</p>
+            <h2 className="flex items-center gap-2 text-xl font-extrabold text-slate-900 sm:text-2xl">
+              <span aria-hidden="true">⭐</span> Sách nổi bật
             </h2>
-            <p className="text-xs text-slate-600 mt-0.5">Những cuốn sách được độc giả yêu thích và đánh giá 5 sao</p>
+            <p className="mt-1 text-xs text-slate-600 sm:text-sm">Những cuốn sách được Sách Nhà giới thiệu</p>
           </div>
-          <Link to="/books" className="text-xs font-bold text-blue-600 hover:underline">
+          <Link to="/books" className="shrink-0 rounded-full px-2 py-1 text-[11px] font-bold text-blue-700 transition hover:bg-blue-50 hover:text-blue-800 sm:text-xs">
             Xem thêm trong kho sách →
           </Link>
         </div>
@@ -136,7 +156,7 @@ export default function Home() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6">
             {[...Array(4)].map((_, i) => (
               <div key={i} className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 animate-pulse">
-                <div className="aspect-3/4 bg-slate-200 rounded-xl"></div>
+              <div className="aspect-[3/4] bg-slate-200 rounded-xl"></div>
                 <div className="h-4 bg-slate-200 rounded w-3/4"></div>
                 <div className="h-3 bg-slate-100 rounded w-1/2"></div>
               </div>
@@ -196,12 +216,13 @@ export default function Home() {
 
       {/* 5. Sách Mới Cập Nhật */}
       <section className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-end justify-between gap-3">
           <div>
-            <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
-              Sách Mới Cập Nhật
+            <p className="mb-1 text-[10px] font-extrabold uppercase tracking-[0.18em] text-amber-700">Vừa cập nhật</p>
+            <h2 className="text-xl font-extrabold text-slate-900 sm:text-2xl">
+              Sách mới về
             </h2>
-            <p className="text-xs text-slate-600 mt-0.5">Những tác phẩm mới nhất vừa được đưa vào kho</p>
+            <p className="mt-1 text-xs text-slate-600 sm:text-sm">Các đầu sách vừa được bổ sung vào cửa hàng</p>
           </div>
           <Link
             to="/books"
@@ -215,7 +236,7 @@ export default function Home() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6">
             {[...Array(4)].map((_, i) => (
               <div key={i} className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 animate-pulse">
-                <div className="aspect-3/4 bg-slate-200 rounded-xl"></div>
+              <div className="aspect-[3/4] bg-slate-200 rounded-xl"></div>
                 <div className="h-4 bg-slate-200 rounded w-3/4"></div>
               </div>
             ))}

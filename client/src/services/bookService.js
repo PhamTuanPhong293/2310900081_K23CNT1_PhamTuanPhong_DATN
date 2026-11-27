@@ -6,6 +6,7 @@ export const bookService = {
     const query = new URLSearchParams();
     if (params.search) query.append('search', params.search);
     if (params.category) query.append('category', params.category);
+    if (params.seriesTitle) query.append('seriesTitle', params.seriesTitle);
     if (params.minPrice) query.append('minPrice', params.minPrice);
     if (params.maxPrice) query.append('maxPrice', params.maxPrice);
     if (params.featured) query.append('featured', params.featured);

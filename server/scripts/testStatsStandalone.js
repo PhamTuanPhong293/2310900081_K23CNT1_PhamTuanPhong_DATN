@@ -12,6 +12,8 @@ import { registerAuthRoutes } from '../routes/authRoutes.js';
 import { registerStatsRoutes } from '../routes/statsRoutes.js';
 
 const TEST_PORT = 5003;
+const adminEmail = process.env.ADMIN_EMAIL;
+const adminPassword = process.env.ADMIN_PASSWORD;
 
 function makeRequest(method, path, body = null, headers = {}) {
   return new Promise((resolve, reject) => {
@@ -54,6 +56,9 @@ function makeRequest(method, path, body = null, headers = {}) {
 }
 
 async function run() {
+  if (!adminEmail || !adminPassword) {
+    throw new Error('Cần khai báo ADMIN_EMAIL và ADMIN_PASSWORD trong server/.env để chạy bài kiểm tra thống kê.');
+  }
   console.log('🚀 Khởi động Server thử nghiệm Stats Endpoint...');
   const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/bookstore_db';
   await mongoose.connect(MONGO_URI);
@@ -70,8 +75,8 @@ async function run() {
   try {
     // 1. Đăng nhập Admin
     const adminLogin = await makeRequest('POST', '/api/auth/login', {
-      email: 'phongpham293@gmail.com',
-      password: '@Trang1882006',
+      email: adminEmail,
+      password: adminPassword,
     });
     assert.equal(adminLogin.status, 200, 'Admin đăng nhập phải trả về HTTP 200');
     const adminToken = adminLogin.body.data.token;

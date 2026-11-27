@@ -9,6 +9,7 @@ export default function OrderHistory() {
   const [error, setError] = useState(null);
 
   const isSuccess = searchParams.get('success') === '1';
+  const isPaid = searchParams.get('paid') === '1';
 
   useEffect(() => {
     async function fetchOrders() {
@@ -48,6 +49,7 @@ export default function OrderHistory() {
           </div>
         </div>
       )}
+      {isPaid && <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">Thanh toán demo đã được xác nhận.</div>}
 
       {/* Header */}
       <div className="pb-4 border-b border-slate-200 flex items-center justify-between">
@@ -123,12 +125,16 @@ export default function OrderHistory() {
                     <p>📍 Giao tới: <strong className="text-slate-700">{order.shippingAddress?.fullName}</strong> ({order.shippingAddress?.phone})</p>
                     <p className="line-clamp-1">{order.shippingAddress?.address}</p>
                     <p>Phương thức: <span className="font-semibold text-slate-700">{order.paymentMethod}</span></p>
+                    {order.couponCode && <p>Mã giảm giá: <span className="font-semibold text-emerald-700">{order.couponCode} (−{new Intl.NumberFormat('vi-VN').format(order.discountAmount || 0)}đ)</span></p>}
                   </div>
                   <div className="text-right sm:self-end">
                     <span className="text-xs text-slate-600">Tổng tiền thanh toán: </span>
                     <span className="text-base font-extrabold text-blue-600 ml-1">
                       {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(order.totalAmount)}
                     </span>
+                    {order.paymentMethod === 'Online' && order.paymentStatus !== 'Paid' && order.status !== 'Cancelled' && (
+                      <Link to={`/payment/${order._id}`} className="mt-2 block rounded-lg bg-blue-600 px-3 py-2 font-bold text-white hover:bg-blue-700">Tiếp tục thanh toán demo</Link>
+                    )}
                   </div>
                 </div>
               </div>

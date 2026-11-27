@@ -9,7 +9,7 @@ export default function ChatWindow() {
     {
       id: 'welcome',
       sender: 'bot',
-      text: 'Xin chào! Tôi là Trợ lý AI tư vấn sách của BookStore. Bạn đang muốn tìm sách về chủ đề gì? Hãy nhắn cho tôi nhé!',
+      text: 'Xin chào! Tôi là trợ lý AI của Sách Nhà. Bên mình bán sách giấy và giao tận nhà. Bạn muốn tìm sách về chủ đề gì?',
       recommendedBooks: [],
     },
   ]);
@@ -30,7 +30,7 @@ export default function ChatWindow() {
               m.id === 'welcome'
                 ? {
                     ...m,
-                    text: `Xin chào! Tôi là Trợ lý AI tư vấn sách của BookStore. Bạn đang muốn tìm sách về chủ đề gì (${listStr})? Hãy nhắn cho tôi nhé!`,
+                    text: `Xin chào! Tôi là trợ lý AI của Sách Nhà. Bên mình bán sách giấy và giao tận nhà. Bạn muốn tìm sách về chủ đề gì (${listStr})?`,
                   }
                 : m
             )
@@ -124,7 +124,7 @@ export default function ChatWindow() {
       {!isOpen && (
         <button
           onClick={() => setIsOpen(true)}
-          className="relative group w-14 h-14 rounded-full bg-gradient-to-tr from-blue-600 via-indigo-600 to-purple-600 text-white shadow-xl shadow-blue-500/30 flex items-center justify-center hover:scale-110 active:scale-95 transition-all duration-300"
+          className="group relative flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-tr from-[#9A4D32] via-[#B85B39] to-[#C96E45] text-white shadow-xl shadow-[#9A4D32]/30 transition-all duration-300 hover:scale-110 active:scale-95"
           title="Mở Trợ lý AI Tư vấn Sách"
         >
           <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -142,7 +142,7 @@ export default function ChatWindow() {
         <div className="w-[360px] sm:w-[420px] h-[570px] max-h-[85vh] bg-white rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden animate-scale-up">
           
           {/* Header */}
-          <div className="p-4 bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 text-white flex items-center justify-between shadow-xs">
+          <div className="flex items-center justify-between bg-gradient-to-r from-[#9A4D32] via-[#B85B39] to-[#C96E45] p-4 text-white shadow-sm">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-xl bg-white/20 backdrop-blur flex items-center justify-center font-bold text-lg">
                 🤖
@@ -152,7 +152,7 @@ export default function ChatWindow() {
                   AI Tư Vấn Sách
                   <span className="text-[10px] bg-white/20 px-1.5 py-0.5 rounded text-white font-medium">Gemini</span>
                 </h3>
-                <p className="text-[11px] text-blue-100 flex items-center gap-1">
+                <p className="flex items-center gap-1 text-[11px] text-orange-50">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
                   Sẵn sàng phản hồi
                 </p>
@@ -171,7 +171,7 @@ export default function ChatWindow() {
           </div>
 
           {/* Vùng tin nhắn */}
-          <div className="flex-1 p-4 overflow-y-auto space-y-3 bg-slate-50/60">
+          <div className="flex-1 space-y-3 overflow-y-auto bg-[#FCFAF8] p-4">
             {messages.map((msg) => (
               <div
                 key={msg.id}
@@ -180,8 +180,8 @@ export default function ChatWindow() {
                 <div
                   className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-xs sm:text-sm leading-relaxed shadow-xs ${
                     msg.sender === 'user'
-                      ? 'bg-blue-600 text-white rounded-br-none'
-                      : 'bg-white text-slate-800 border border-slate-200/80 rounded-bl-none'
+                      ? 'rounded-br-none bg-[#A95135] text-white'
+                      : 'rounded-bl-none border border-[#EDE2D9] bg-white text-slate-800'
                   }`}
                 >
                   <p className="whitespace-pre-wrap">{msg.text}</p>
@@ -190,7 +190,7 @@ export default function ChatWindow() {
                 {/* Danh sách thẻ sách được AI gợi ý kèm nút mua */}
                 {msg.recommendedBooks && msg.recommendedBooks.length > 0 && (
                   <div className="w-full mt-2.5 space-y-2">
-                    <p className="text-[11px] font-bold text-blue-600 flex items-center gap-1">
+                    <p className="flex items-center gap-1 text-[11px] font-bold text-[#9A4D32]">
                       📖 Sách đề xuất phù hợp:
                     </p>
                     <div className="grid grid-cols-1 gap-1.5">
@@ -199,7 +199,7 @@ export default function ChatWindow() {
                           key={b._id}
                           to={`/books/${b._id}`}
                           onClick={() => setIsOpen(false)}
-                          className="flex items-center gap-2.5 p-2 bg-white hover:bg-blue-50/80 rounded-xl border border-slate-200/80 hover:border-blue-300 transition-all group"
+                          className="group flex items-center gap-2.5 rounded-xl border border-[#EDE2D9] bg-white p-2 transition-all hover:border-[#D6A48C] hover:bg-[#FCF5F0]"
                         >
                           <div className="w-10 h-14 rounded-md overflow-hidden bg-slate-100 shadow-2xs shrink-0 flex items-center justify-center">
                             <img
@@ -209,20 +209,20 @@ export default function ChatWindow() {
                             />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <h4 className="font-bold text-xs text-slate-800 group-hover:text-blue-600 truncate">
+                            <h4 className="truncate text-xs font-bold text-slate-800 group-hover:text-[#9A4D32]">
                               {b.title}
                             </h4>
                             <p className="text-[10px] text-slate-500 truncate">
-                              {b.author} • <span className="text-blue-600">{b.category}</span>
+                              {b.author} • <span className="text-[#A95135]">{b.category}</span>
                               {b.stock !== undefined && (
                                 <span className="ml-1 text-slate-400">· Còn {b.stock}</span>
                               )}
                             </p>
-                            <p className="text-xs font-extrabold text-blue-600 mt-0.5">
+                            <p className="mt-0.5 text-xs font-extrabold text-[#9A4D32]">
                               {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(b.price)}
                             </p>
                           </div>
-                          <span className="text-xs font-bold text-blue-600 group-hover:translate-x-0.5 transition-transform pr-1">
+                          <span className="pr-1 text-xs font-bold text-[#9A4D32] transition-transform group-hover:translate-x-0.5">
                             Xem & Mua →
                           </span>
                         </Link>
@@ -236,9 +236,9 @@ export default function ChatWindow() {
             {/* Hiệu ứng gõ (Typing animation) khi đang chờ AI phản hồi */}
             {isLoading && (
               <div className="flex items-center gap-2 bg-white px-3.5 py-2.5 rounded-2xl rounded-bl-none border border-slate-200/80 max-w-[100px] shadow-xs">
-                <span className="w-2 h-2 rounded-full bg-blue-600 typing-dot"></span>
-                <span className="w-2 h-2 rounded-full bg-blue-600 typing-dot"></span>
-                <span className="w-2 h-2 rounded-full bg-blue-600 typing-dot"></span>
+                <span className="typing-dot h-2 w-2 rounded-full bg-[#B85B39]"></span>
+                <span className="typing-dot h-2 w-2 rounded-full bg-[#B85B39]"></span>
+                <span className="typing-dot h-2 w-2 rounded-full bg-[#B85B39]"></span>
               </div>
             )}
 
@@ -246,7 +246,7 @@ export default function ChatWindow() {
           </div>
 
           {/* Gợi ý câu hỏi nhanh (Quick Prompts) - Cho xuống dòng dạng tag hoàn chỉnh */}
-          <div className="p-2.5 bg-slate-50/90 border-t border-slate-200/80">
+          <div className="border-t border-[#EDE2D9] bg-[#F8F3EF] p-2.5">
             <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5 px-0.5">
               💡 Gợi ý câu hỏi nhanh:
             </p>
@@ -256,9 +256,9 @@ export default function ChatWindow() {
                   key={i}
                   disabled={isLoading}
                   onClick={() => handleSendMessage(prompt)}
-                  className="text-[11px] leading-tight text-left px-2.5 py-1.5 rounded-xl bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-600 border border-slate-200/80 hover:border-blue-300 transition-all shadow-2xs shrink-0 flex items-center gap-1 active:scale-95"
+                  className="flex shrink-0 items-center gap-1 rounded-xl border border-[#E8D8CE] bg-white px-2.5 py-1.5 text-left text-[11px] leading-tight text-slate-700 shadow-sm transition-all hover:border-[#C98A6F] hover:bg-[#FCF5F0] hover:text-[#91452E] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  <span className="text-blue-500 font-bold">›</span>
+                  <span className="font-bold text-[#B85B39]">›</span>
                   <span>{prompt}</span>
                 </button>
               ))}
@@ -266,7 +266,7 @@ export default function ChatWindow() {
           </div>
 
           {/* Ô nhập tin nhắn */}
-          <div className="p-3 bg-white border-t border-slate-200">
+          <div className="border-t border-[#EDE2D9] bg-white p-3">
             <div className="relative flex items-center">
               <input
                 ref={inputRef}
@@ -277,7 +277,7 @@ export default function ChatWindow() {
                 onChange={(e) => setInputMessage(e.target.value)}
                 onKeyDown={handleKeyDown}
                 disabled={isLoading}
-                className="w-full pl-3 pr-20 py-2.5 text-xs sm:text-sm bg-slate-100 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all disabled:opacity-50"
+                className="w-full rounded-xl bg-[#F7F4F1] py-2.5 pl-3 pr-20 text-xs transition-all focus:border-[#B85B39] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#B85B39]/20 disabled:opacity-50 sm:text-sm"
               />
               <div className="absolute right-2 flex items-center gap-1">
                 <span className="text-[10px] text-slate-400 font-mono hidden sm:inline">
@@ -289,7 +289,7 @@ export default function ChatWindow() {
                   type="button"
                   onClick={() => handleSendMessage()}
                   disabled={!inputMessage.trim() || isLoading}
-                  className="p-2 rounded-xl bg-blue-600 text-white hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed transition-all shadow-xs flex items-center justify-center group"
+                  className="group flex items-center justify-center rounded-xl bg-[#A95135] p-2 text-white shadow-sm transition-all hover:bg-[#91452E] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
                   title="Gửi câu hỏi"
                 >
                   <svg

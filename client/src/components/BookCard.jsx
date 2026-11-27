@@ -26,7 +26,7 @@ export default function BookCard({ book }) {
   const isOutOfStock = book.stock <= 0;
 
   return (
-    <div className="group relative bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-xl hover:border-blue-300 transition-all duration-300 flex flex-col overflow-hidden">
+    <div className="group relative flex flex-col overflow-hidden rounded-2xl border border-amber-100/80 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-amber-200 hover:shadow-xl">
       
       {/* Toast thông báo nhanh */}
       {toastMessage && (
@@ -36,12 +36,12 @@ export default function BookCard({ book }) {
       )}
 
       {/* Ảnh bìa sách */}
-      <Link to={`/books/${book._id}`} className="block relative aspect-3/4 overflow-hidden bg-slate-100">
+      <Link to={`/books/${book._id}`} className="relative block aspect-[3/4] overflow-hidden bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-500">
         <img
           src={book.imageUrl || 'https://placehold.co/300x400?text=Book+Cover'}
           alt={book.title}
           loading="lazy"
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+          className="h-full w-full object-contain p-2 transition-transform duration-300 group-hover:scale-[1.02]"
           onError={(e) => {
             e.target.onerror = null;
             e.target.src = 'https://placehold.co/300x400?text=Book+Cover';
@@ -71,32 +71,32 @@ export default function BookCard({ book }) {
       </Link>
 
       {/* Nội dung chi tiết */}
-      <div className="p-4 flex-1 flex flex-col justify-between">
+      <div className="flex flex-1 flex-col justify-between p-3 sm:p-4">
         <div>
           {/* Thể loại */}
           <div className="flex items-center justify-between mb-1.5">
-            <span className="text-[11px] font-bold text-blue-600 tracking-wide uppercase">
+            <span className="truncate text-[10px] font-extrabold uppercase tracking-wider text-amber-700 sm:text-[11px]">
               {book.category}
             </span>
           </div>
 
           {/* Tiêu đề sách */}
           <Link to={`/books/${book._id}`}>
-            <h3 className="font-bold text-sm text-slate-800 line-clamp-2 hover:text-blue-600 transition-colors title-link leading-snug" title={book.title}>
+            <h3 className="line-clamp-2 min-h-10 text-[13px] font-bold leading-snug text-slate-900 transition-colors group-hover:text-amber-800 sm:text-sm" title={book.title}>
               {book.title}
             </h3>
           </Link>
 
           {/* Tác giả */}
-          <p className="text-xs text-slate-600 mt-1 line-clamp-1">
-            Tác giả: <span className="font-medium text-slate-700">{book.author}</span>
+          <p className="mt-1 line-clamp-1 text-[11px] text-slate-500 sm:text-xs">
+            {book.author}
           </p>
         </div>
 
         {/* Giá & Nút thêm giỏ */}
-        <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+        <div className="mt-3 flex items-center justify-between gap-1.5 border-t border-amber-100 pt-3 sm:mt-4 sm:gap-2">
           <div>
-            <span className="text-sm font-extrabold text-blue-600">
+            <span className="text-xs font-extrabold leading-tight text-blue-700 sm:text-sm">
               {formattedPrice}
             </span>
           </div>
@@ -104,12 +104,13 @@ export default function BookCard({ book }) {
           <button
             onClick={handleAdd}
             disabled={isOutOfStock}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
+            className={`flex min-h-9 shrink-0 items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 sm:gap-1.5 sm:px-3 sm:text-xs ${
               isOutOfStock
                 ? 'bg-slate-100 text-slate-600 cursor-not-allowed'
                 : 'bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white active:scale-95'
             }`}
             title={isOutOfStock ? 'Sách đã hết hàng' : 'Thêm sách vào giỏ hàng'}
+            aria-label={isOutOfStock ? `${book.title} đã hết hàng` : `Thêm ${book.title} vào giỏ hàng`}
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />

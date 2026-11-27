@@ -20,8 +20,9 @@ export default function Login() {
     setLoading(true);
 
     try {
-      await login(email, password);
-      navigate(redirect, { replace: true });
+      const data = await login(email, password);
+      const destination = redirect !== '/' ? redirect : data.user?.role === 'Admin' ? '/admin' : '/';
+      navigate(destination, { replace: true });
     } catch (err) {
       setError(err.message || 'Đăng nhập không thành công');
     } finally {
@@ -31,7 +32,7 @@ export default function Login() {
 
   const fillAdmin = () => {
     setEmail('phongpham293@gmail.com');
-    setPassword('@Trang1882006');
+    setPassword('');
     setError(null);
   };
 
@@ -82,7 +83,10 @@ export default function Login() {
           </div>
 
           <div>
-            <label className="block font-semibold text-slate-700 mb-1">Mật khẩu</label>
+            <div className="mb-1 flex items-center justify-between">
+              <label className="block font-semibold text-slate-700">Mật khẩu</label>
+              <Link to="/forgot-password" className="font-semibold text-blue-600 hover:underline">Quên mật khẩu?</Link>
+            </div>
             <input
               type="password"
               required
@@ -114,15 +118,15 @@ export default function Login() {
               type="button"
               onClick={fillAdmin}
               className="px-2.5 py-1.5 bg-purple-50 hover:bg-purple-100 text-purple-700 font-semibold rounded-lg border border-purple-200 transition-colors truncate"
-              title="Điền tài khoản Admin của Phạm Tuấn Phong"
+              title="Điền email quản trị"
             >
-              👑 Tài khoản Admin
+              👑 Email quản trị
             </button>
             <button
               type="button"
               onClick={fillCustomer}
               className="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold rounded-lg border border-emerald-200 transition-colors truncate"
-              title="Điền tài khoản Customer mẫu"
+              title="Điền tài khoản khách hàng mẫu"
             >
               👤 Tài khoản Khách hàng
             </button>

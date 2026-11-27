@@ -26,9 +26,17 @@ export async function protect(req, res, next) {
     }
 
     // Tìm user trong DB (không lấy password)
-    const user = await User.findById(decoded.id);
+    const user = await User.findById(decoded.id).select('+tokenVersion');
     if (!user) {
       sendError(res, 401, 'Tài khoản không tồn tại');
+      return;
+    }
+    if ((decoded.tokenVersion ?? 0) !== (user.tokenVersion || 0)) {
+      sendError(res, 401, 'Mật khẩu đã được thay đổi. Vui lòng đăng nhập lại.');
+      return;
+    }
+    if (!user.isActive) {
+      sendError(res, 403, 'Tài khoản hiện đang bị khóa');
       return;
     }
 

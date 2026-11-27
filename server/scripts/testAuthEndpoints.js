@@ -12,6 +12,8 @@ import { registerAuthRoutes } from '../routes/authRoutes.js';
 import User from '../models/User.js';
 
 const TEST_PORT = 5001;
+const adminEmail = process.env.ADMIN_EMAIL;
+const adminPass = process.env.ADMIN_PASSWORD;
 
 function makeRequest(method, path, body = null, headers = {}) {
   return new Promise((resolve, reject) => {
@@ -54,6 +56,9 @@ function makeRequest(method, path, body = null, headers = {}) {
 }
 
 async function run() {
+  if (!adminEmail || !adminPass) {
+    throw new Error('Cần khai báo ADMIN_EMAIL và ADMIN_PASSWORD trong server/.env để chạy bài kiểm tra đăng nhập admin.');
+  }
   console.log('🔄 Đang kết nối MongoDB...');
   await mongoose.connect(process.env.MONGO_URI);
 
@@ -106,8 +111,6 @@ async function run() {
 
     // 4. Đăng nhập với tài khoản Admin khởi tạo từ seed
     console.log('Test 4: POST /api/auth/login (Admin seed)');
-    const adminEmail = process.env.ADMIN_EMAIL || 'phongpham293@gmail.com';
-    const adminPass = process.env.ADMIN_PASSWORD || '@Trang1882006';
     const resAdminLogin = await makeRequest('POST', '/api/auth/login', {
       email: adminEmail,
       password: adminPass,
