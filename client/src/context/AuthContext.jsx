@@ -62,6 +62,11 @@ export function AuthProvider({ children }) {
     localStorage.setItem('user', JSON.stringify(updatedUser));
   };
 
+  const updateToken = (updatedToken) => {
+    setToken(updatedToken);
+    localStorage.setItem('token', updatedToken);
+  };
+
   const isAdmin = user?.role === 'Admin';
   const isAuthenticated = Boolean(user && token);
 
@@ -75,6 +80,7 @@ export function AuthProvider({ children }) {
     register,
     logout,
     updateUser,
+    updateToken,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

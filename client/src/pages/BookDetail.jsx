@@ -20,8 +20,8 @@ export default function BookDetail() {
   const [error, setError] = useState(null);
   const [message, setMessage] = useState(null);
   const [warningMessage, setWarningMessage] = useState(null);
-  const [previewOpen, setPreviewOpen] = useState(false);
-  const [previewIndex, setPreviewIndex] = useState(0);
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [galleryOpen, setGalleryOpen] = useState(false);
 
   // Tab điều hướng: 'desc' | 'info' | 'reviews'
   const [activeTab, setActiveTab] = useState('desc');
@@ -43,6 +43,7 @@ export default function BookDetail() {
     try {
       const data = await bookService.getBookById(id);
       setBook(data);
+      setActiveImageIndex(0);
 
       if (data.category) {
         const res = await bookService.getBooks({ category: data.category, limit: 4 });
@@ -176,7 +177,16 @@ export default function BookDetail() {
     style: 'currency',
     currency: 'VND',
   }).format(book.price);
-  const previewImages = Array.isArray(book.previewImages) ? book.previewImages : [];
+  const originalPrice = Number(book.originalPrice);
+  const hasDiscount = Number.isFinite(originalPrice) && originalPrice > Number(book.price);
+  const discountPercent = hasDiscount ? Math.round((1 - Number(book.price) / originalPrice) * 100) : 0;
+  const formattedOriginalPrice = hasDiscount ? new Intl.NumberFormat('vi-VN', {
+    style: 'currency',
+    currency: 'VND',
+  }).format(originalPrice) : '';
+  const galleryImages = [...new Set([book.imageUrl, ...(Array.isArray(book.images) ? book.images : [])].filter(Boolean))];
+  const activeImage = galleryImages[activeImageIndex] || book.imageUrl || 'https://placehold.co/300x400?text=Book+Cover';
+  const visibleGalleryImages = galleryImages.length > 4 ? galleryImages.slice(0, 3) : galleryImages;
 
   return (
     <div className="space-y-10 pb-16">
@@ -196,11 +206,11 @@ export default function BookDetail() {
       <div className="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-10 shadow-xs grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12">
         
         {/* Ảnh bìa sách */}
-        <div className="md:col-span-5 flex flex-col items-center">
-          <div className="w-full max-w-sm aspect-[3/4] rounded-2xl overflow-hidden shadow-md border border-slate-100 bg-slate-50 relative group">
+        <div className="md:col-span-5 flex flex-col items-center gap-4">
+          <button type="button" onClick={() => setGalleryOpen(true)} aria-label="Mở ảnh sách" className="w-full max-w-sm aspect-[3/4] rounded-2xl overflow-hidden shadow-md border border-slate-100 bg-slate-50 relative group cursor-zoom-in">
             <img
-              src={book.imageUrl || 'https://placehold.co/300x400?text=Book+Cover'}
-              alt={book.title}
+              src={activeImage}
+              alt={`${book.title} – ảnh ${activeImageIndex + 1}`}
               className="w-full h-full object-contain p-3 transition-transform duration-300 group-hover:scale-[1.02]"
               onError={(e) => {
                 e.target.onerror = null;
@@ -212,7 +222,37 @@ export default function BookDetail() {
                 ⭐ Nổi Bật
               </span>
             )}
-          </div>
+          </button>
+          {galleryImages.length > 1 && (
+            <div className="grid w-full max-w-sm grid-cols-4 gap-2" aria-label="Ảnh khác của sách">
+              {visibleGalleryImages.map((image, index) => (
+                <button key={`${image}-${index}`} type="button" onClick={() => setActiveImageIndex(index)} aria-label={`Xem ảnh ${index + 1}`} aria-pressed={activeImageIndex === index} className={`relative aspect-[3/4] overflow-hidden rounded-lg border bg-white p-1 ${activeImageIndex === index ? 'border-blue-500 ring-2 ring-blue-100' : 'border-slate-200 hover:border-blue-300'}`}>
+                  <img src={image} alt={`${book.title} – ảnh ${index + 1}`} className="h-full w-full object-contain" />
+                </button>
+              ))}
+              {galleryImages.length > 4 && (
+                <button type="button" onClick={() => setGalleryOpen(true)} className="aspect-[3/4] rounded-lg bg-slate-800 text-white hover:bg-slate-700 flex flex-col items-center justify-center font-bold">
+                  <span className="text-xl">+{galleryImages.length - 3}</span><span className="text-[10px] font-medium">Xem tất cả</span>
+                </button>
+              )}
+            </div>
+          )}
+          {galleryOpen && (
+            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true" aria-label="Thư viện ảnh sách" onClick={() => setGalleryOpen(false)}>
+              <button type="button" onClick={() => setGalleryOpen(false)} aria-label="Đóng thư viện ảnh" className="absolute right-4 top-4 z-10 rounded-full bg-white/15 px-4 py-2 text-2xl text-white hover:bg-white/25">×</button>
+              <div className="flex max-h-full w-full max-w-5xl flex-col items-center gap-4" onClick={(event) => event.stopPropagation()}>
+                <div className="flex min-h-0 w-full flex-1 items-center justify-center gap-3">
+                  {galleryImages.length > 1 && <button type="button" onClick={() => setActiveImageIndex((activeImageIndex - 1 + galleryImages.length) % galleryImages.length)} aria-label="Ảnh trước" className="rounded-full bg-white/15 px-4 py-3 text-2xl text-white hover:bg-white/25">‹</button>}
+                  <img src={activeImage} alt={`${book.title} – ảnh ${activeImageIndex + 1}`} className="max-h-[72vh] max-w-[78vw] rounded-lg object-contain" />
+                  {galleryImages.length > 1 && <button type="button" onClick={() => setActiveImageIndex((activeImageIndex + 1) % galleryImages.length)} aria-label="Ảnh tiếp theo" className="rounded-full bg-white/15 px-4 py-3 text-2xl text-white hover:bg-white/25">›</button>}
+                </div>
+                <p className="text-sm font-medium text-white">Ảnh {activeImageIndex + 1} / {galleryImages.length}</p>
+                <div className="flex max-w-full gap-2 overflow-x-auto pb-1">
+                  {galleryImages.map((image, index) => <button key={`${image}-modal-${index}`} type="button" onClick={() => setActiveImageIndex(index)} aria-label={`Chọn ảnh ${index + 1}`} className={`h-16 w-12 shrink-0 overflow-hidden rounded border-2 ${activeImageIndex === index ? 'border-white' : 'border-white/30 opacity-70'}`}><img src={image} alt="" className="h-full w-full object-contain" /></button>)}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Thông tin chính & Mua hàng */}
@@ -266,10 +306,9 @@ export default function BookDetail() {
             </div>
 
             {/* Giá sách */}
-            <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 flex items-baseline gap-3">
-              <span className="text-3xl font-extrabold text-blue-600">
-                {formattedPrice}
-              </span>
+            <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span className="text-3xl font-extrabold text-blue-600">{formattedPrice}</span>
+              {hasDiscount && <><del className="text-sm text-slate-500">{formattedOriginalPrice}</del><span className="rounded-full bg-rose-100 px-2 py-0.5 text-xs font-extrabold text-rose-700">-{discountPercent}%</span></>}
               <span className="text-xs text-slate-500 font-medium">Đã bao gồm thuế VAT</span>
             </div>
 
@@ -361,32 +400,6 @@ export default function BookDetail() {
           </div>
         </div>
       </div>
-
-      {previewImages.length > 0 && (
-        <section className="rounded-3xl border border-indigo-100 bg-gradient-to-br from-indigo-50/70 to-white p-5 sm:p-7">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-extrabold text-slate-900">📖 Đọc thử vài trang</h2>
-              <p className="mt-1 text-xs text-slate-500">Xem trước một phần nội dung của sách bản in trước khi đặt mua.</p>
-            </div>
-            <span className="rounded-full bg-indigo-100 px-3 py-1 text-xs font-bold text-indigo-700">{previewImages.length} trang mẫu</span>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            {previewImages.map((image, index) => (
-              <button
-                key={index}
-                type="button"
-                onClick={() => { setPreviewIndex(index); setPreviewOpen(true); }}
-                className="group relative h-40 w-28 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:h-48 sm:w-32"
-                aria-label={`Mở trang xem thử ${index + 1}`}
-              >
-                <img src={image} alt={`Trang xem thử ${index + 1}`} className="h-full w-full object-cover" />
-                <span className="absolute inset-x-0 bottom-0 bg-slate-900/70 py-1.5 text-xs font-bold text-white">Trang {index + 1} · Phóng to</span>
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
 
       {/* ─── TAB SECTION: MÔ TẢ / THÔNG TIN CHI TIẾT / ĐÁNH GIÁ ──────────────── */}
       <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
@@ -490,10 +503,6 @@ export default function BookDetail() {
                 <div className="flex py-3 px-4">
                   <span className="w-40 font-semibold text-slate-500">Hình thức bìa</span>
                   <span className="text-slate-800">{book.coverType || 'Chưa cập nhật'}</span>
-                </div>
-                <div className="flex py-3 px-4 bg-slate-50/50">
-                  <span className="w-40 font-semibold text-slate-500">Kích thước</span>
-                  <span className="text-slate-800">{book.dimensions || 'Chưa cập nhật'}</span>
                 </div>
               </div>
             </div>
@@ -696,24 +705,6 @@ export default function BookDetail() {
             ))}
           </div>
         </section>
-      )}
-
-      {previewOpen && previewImages.length > 0 && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/85 p-4" onClick={() => setPreviewOpen(false)}>
-          <div className="relative flex max-h-full w-full max-w-5xl flex-col items-center gap-3" onClick={(event) => event.stopPropagation()}>
-            <div className="flex w-full items-center justify-between text-sm font-semibold text-white">
-              <span>{book.title} · Trang {previewIndex + 1}/{previewImages.length}</span>
-              <button type="button" onClick={() => setPreviewOpen(false)} className="rounded-lg bg-white/10 px-3 py-1.5 hover:bg-white/20" aria-label="Đóng xem thử">✕ Đóng</button>
-            </div>
-            <img src={previewImages[previewIndex]} alt={`Trang xem thử ${previewIndex + 1}`} className="max-h-[78vh] max-w-full rounded-lg bg-white object-contain shadow-2xl" />
-            {previewImages.length > 1 && (
-              <div className="flex items-center gap-3">
-                <button type="button" onClick={() => setPreviewIndex((index) => (index - 1 + previewImages.length) % previewImages.length)} className="rounded-lg bg-white/10 px-4 py-2 text-sm font-bold text-white hover:bg-white/20">← Trang trước</button>
-                <button type="button" onClick={() => setPreviewIndex((index) => (index + 1) % previewImages.length)} className="rounded-lg bg-white/10 px-4 py-2 text-sm font-bold text-white hover:bg-white/20">Trang sau →</button>
-              </div>
-            )}
-          </div>
-        </div>
       )}
     </div>
   );

@@ -6,6 +6,7 @@ import BookCard from '../components/BookCard.jsx';
 export default function Home() {
   const [featuredBooks, setFeaturedBooks] = useState([]);
   const [newestBooks, setNewestBooks] = useState([]);
+  const [saleBooks, setSaleBooks] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -13,14 +14,19 @@ export default function Home() {
     async function loadHomeData() {
       setLoading(true);
       try {
-        const [featuredRes, newestRes, catRes] = await Promise.all([
+        const [featuredRes, newestRes, catRes, saleRes] = await Promise.all([
           bookService.getBooks({ featured: true, limit: 4 }),
           bookService.getBooks({ sort: 'newest', limit: 8 }),
           bookService.getCategories(),
+          bookService.getBooks({ limit: 50 }),
         ]);
         setFeaturedBooks(featuredRes.items || []);
         setNewestBooks(newestRes.items || []);
         setCategories(catRes || []);
+        setSaleBooks((saleRes.items || [])
+          .filter((book) => book.stock > 0 && Number(book.originalPrice) > Number(book.price))
+          .sort((a, b) => ((b.originalPrice - b.price) / b.originalPrice) - ((a.originalPrice - a.price) / a.originalPrice))
+          .slice(0, 8));
       } catch (err) {
         console.warn('Lỗi tải dữ liệu trang chủ:', err.message);
       } finally {
@@ -37,6 +43,7 @@ export default function Home() {
     'Kỹ năng': '🎯',
     'Khoa học': '🔬',
   };
+  const maxDiscountPercent = saleBooks.reduce((max, book) => Math.max(max, Math.round((1 - book.price / book.originalPrice) * 100)), 0);
 
   return (
     <div className="space-y-14 pb-16 sm:space-y-16 sm:pb-20">
@@ -103,7 +110,50 @@ export default function Home() {
         <div className="pointer-events-none absolute -bottom-16 -right-10 h-80 w-80 rounded-full bg-blue-200/30 blur-3xl" />
       </section>
 
-      {/* 2. Danh Mục Thể Loại Nổi Bật (Category Highlights) */}
+      {/* 2. Chương trình ưu đãi */}
+      <section className="space-y-4" aria-label="Chương trình ưu đãi">
+        <Link to="/sale" aria-label="Mở trang sách giảm giá Giáng sinh" className="group block overflow-hidden rounded-3xl shadow-lg shadow-rose-900/10 ring-1 ring-rose-900/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-rose-300">
+          <div className="aspect-[1.55/1] sm:aspect-[2.4/1] lg:aspect-[3/1]">
+            <img src="/images/campaigns/giang-sinh-sale-2026.png" alt="Giáng sinh rộn ràng — săn sale sách hay, ưu đãi lên đến 50%, áp dụng đến hết 25/12" loading="eager" className="h-full w-full object-cover object-center transition duration-300 group-hover:scale-[1.01]" />
+          </div>
+        </Link>
+
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Link to="/sale" className="group flex min-h-24 items-center gap-3 rounded-2xl border border-rose-100 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-rose-200 hover:shadow-md">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-2xl">🏷️</span>
+            <span><strong className="block text-sm text-slate-900 group-hover:text-rose-700">Sách đang giảm giá</strong><span className="mt-1 block text-xs text-slate-500">{saleBooks.length ? `Ưu đãi đến ${maxDiscountPercent}%` : 'Xem các mức giá tốt trong kho'}</span></span>
+          </Link>
+          <Link to="/books?maxPrice=150000" className="group flex min-h-24 items-center gap-3 rounded-2xl border border-amber-100 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-amber-200 hover:shadow-md">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-2xl">💛</span>
+            <span><strong className="block text-sm text-slate-900 group-hover:text-amber-700">Sách dưới 150.000đ</strong><span className="mt-1 block text-xs text-slate-500">Tìm cuốn sách hợp túi tiền</span></span>
+          </Link>
+          <Link to="/books?featured=true" className="group flex min-h-24 items-center gap-3 rounded-2xl border border-blue-100 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-2xl">⭐</span>
+            <span><strong className="block text-sm text-slate-900 group-hover:text-blue-700">Sách được tuyển chọn</strong><span className="mt-1 block text-xs text-slate-500">Gợi ý nổi bật từ Sách Nhà</span></span>
+          </Link>
+        </div>
+      </section>
+
+      {/* 3. Sách đang giảm giá */}
+      <section id="sach-giam-gia" className="scroll-mt-24 space-y-4">
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <p className="mb-1 text-[10px] font-extrabold uppercase tracking-[0.18em] text-rose-600">Giá ưu đãi có thật</p>
+            <h2 className="flex items-center gap-2 text-xl font-extrabold text-slate-900 sm:text-2xl"><span aria-hidden="true">🔥</span> Sách đang giảm giá</h2>
+            <p className="mt-1 text-xs text-slate-600 sm:text-sm">Chỉ hiển thị sách có giá gốc cao hơn giá bán hiện tại</p>
+          </div>
+          <Link to="/sale" className="shrink-0 rounded-full px-2 py-1 text-[11px] font-bold text-rose-700 transition hover:bg-rose-50 sm:text-xs">Xem tất cả ưu đãi →</Link>
+        </div>
+        {saleBooks.length > 0 ? (
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4">
+            {saleBooks.slice(0, 4).map((book) => <BookCard key={book._id} book={book} />)}
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-dashed border-rose-200 bg-rose-50/50 p-6 text-center text-sm text-slate-600">Hiện chưa có sách đang giảm giá. Hãy ghé lại để xem các ưu đãi mới.</div>
+        )}
+      </section>
+
+      {/* 4. Danh Mục Thể Loại Nổi Bật (Category Highlights) */}
       <section className="space-y-4">
         <div className="flex items-end justify-between gap-3">
           <div>
@@ -137,7 +187,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 3. Sách Nổi Bật & Bán Chạy (Featured Books) */}
+      {/* 5. Sách Nổi Bật & Bán Chạy (Featured Books) */}
       <section className="space-y-4">
         <div className="flex items-end justify-between gap-3">
           <div>

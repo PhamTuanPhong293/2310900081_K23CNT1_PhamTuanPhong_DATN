@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { api } from '../services/api.js';
+import AdminPagination from '../components/AdminPagination.jsx';
 
 const emptyForm = { name: '', description: '' };
 
 export default function AdminCategories() {
   const [categories, setCategories] = useState([]);
+  const [page, setPage] = useState(1);
   const [form, setForm] = useState(emptyForm);
   const [editingCategory, setEditingCategory] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -25,6 +27,10 @@ export default function AdminCategories() {
   }, []);
 
   useEffect(() => { loadCategories(); }, [loadCategories]);
+
+  const pageSize = 9;
+  const currentPage = Math.min(page, Math.max(1, Math.ceil(categories.length / pageSize)));
+  const visibleCategories = categories.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   const submit = async (event) => {
     event.preventDefault();
@@ -141,8 +147,9 @@ export default function AdminCategories() {
         ) : categories.length === 0 ? (
           <p className="rounded-2xl border bg-white p-8 text-center text-sm text-slate-500">Chưa có thể loại nào.</p>
         ) : (
+          <>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {categories.map((category) => (
+            {visibleCategories.map((category) => (
               <article key={category._id || category.name} className="flex min-w-0 items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4">
                 {category.imageUrl ? (
                   <img src={category.imageUrl} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover" />
@@ -168,6 +175,8 @@ export default function AdminCategories() {
               </article>
             ))}
           </div>
+          <AdminPagination itemCount={categories.length} page={currentPage} onPageChange={setPage} pageSize={pageSize} />
+          </>
         )}
       </section>
     </div>

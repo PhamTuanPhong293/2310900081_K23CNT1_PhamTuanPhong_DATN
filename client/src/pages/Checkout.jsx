@@ -222,6 +222,7 @@ export default function Checkout() {
 
           <div className="space-y-2">
             <label className="block text-xs font-semibold text-slate-700">Mã giảm giá</label>
+            <p className="mt-1 text-xs text-slate-500">Mỗi tài khoản được dùng tối đa 3 lần cho mỗi mã; lượt chỉ tính sau khi thanh toán.</p>
             <div className="flex gap-2">
               <input value={couponCode} onChange={(e) => { setCouponCode(e.target.value); setCoupon(null); }} placeholder="Nhập mã giảm giá"
                 className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-xs uppercase focus:outline-none focus:border-blue-500" />

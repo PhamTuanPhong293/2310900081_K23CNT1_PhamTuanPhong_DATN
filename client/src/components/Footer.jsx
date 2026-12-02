@@ -10,14 +10,8 @@ export default function Footer() {
           {/* Cột 1: Thông tin thương hiệu */}
           <div className="space-y-4 md:col-span-1">
             <div className="flex items-center gap-2">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E4E0D8] bg-[#F1F0EC] text-[#65594D] shadow-sm">
-                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                </svg>
-              </div>
-              <span className="font-extrabold text-xl tracking-tight text-white">
-                Sách Nhà
-              </span>
+              <img src="/images/brand/sach-nha-mark.svg" alt="" aria-hidden="true" className="h-10 w-10" />
+              <span className="font-extrabold text-xl tracking-tight text-white">Sách Nhà</span>
             </div>
             <p className="text-xs text-slate-400 leading-relaxed">
               Nhà sách chuyên sách giấy, giao tận nhà; có trợ lý AI giúp bạn tìm cuốn sách phù hợp.

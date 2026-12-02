@@ -3,10 +3,11 @@
  * Node.js thuần (module http), không dùng Express
  */
 
-import 'dotenv/config';
+import './config/loadEnv.js';
 import http from 'node:http';
 import { connectDB } from './config/db.js';
 import { initCollections } from './models/index.js';
+import { getAIClient, getGeminiModel } from './config/aiConfig.js';
 import Router from './utils/router.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { registerAuthRoutes } from './routes/authRoutes.js';
@@ -57,6 +58,11 @@ async function startServer() {
   server.listen(PORT, () => {
     console.log(`🚀 Server đang chạy tại http://localhost:${PORT}`);
     console.log(`🌐 CORS cho phép: ${CLIENT_ORIGIN}`);
+    if (getAIClient()) {
+      console.log(`🤖 Gemini AI: đã cấu hình (model: ${getGeminiModel()})`);
+    } else {
+      console.warn('⚠️ Gemini AI: chưa cấu hình GEMINI_API_KEY (đang dùng Fallback)');
+    }
   });
 }
 

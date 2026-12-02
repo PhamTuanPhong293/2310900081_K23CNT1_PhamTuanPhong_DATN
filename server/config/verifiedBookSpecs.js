@@ -8,7 +8,6 @@ export const VERIFIED_BOOK_SPECS = {
     pages: 228,
     language: 'Tiếng Việt',
     coverType: 'Bìa mềm',
-    dimensions: '13 x 20.5 cm',
   },
   'Hoàng Tử Bé': {
     isbn: '9786044094762',
@@ -17,7 +16,6 @@ export const VERIFIED_BOOK_SPECS = {
     pages: 145,
     language: 'Tiếng Việt',
     coverType: 'Bìa mềm',
-    dimensions: '13 x 19 cm',
   },
   'Dế Mèn Phiêu Lưu Ký': {
     isbn: '9786042030540',
@@ -26,7 +24,6 @@ export const VERIFIED_BOOK_SPECS = {
     pages: 192,
     language: 'Tiếng Việt',
     coverType: 'Bìa mềm',
-    dimensions: '13 x 19 cm',
   },
   'Khởi Nghiệp Tinh Gọn (The Lean Startup)': {
     isbn: '9786045892671',
@@ -35,7 +32,6 @@ export const VERIFIED_BOOK_SPECS = {
     pages: 332,
     language: 'Tiếng Việt',
     coverType: 'Bìa mềm',
-    dimensions: '15 x 23 cm',
   },
   'Kinh Tế Học Cơ Bản Cho Người Mới Bắt Đầu': {
     isbn: '9786043653663',
@@ -44,7 +40,6 @@ export const VERIFIED_BOOK_SPECS = {
     pages: 750,
     language: 'Tiếng Việt',
     coverType: 'Bìa cứng',
-    dimensions: '16 x 24 cm',
   },
   'Đắc Nhân Tâm (How to Win Friends and Influence People)': {
     isbn: '8935086854754',
@@ -53,7 +48,6 @@ export const VERIFIED_BOOK_SPECS = {
     pages: 320,
     language: 'Tiếng Việt',
     coverType: 'Bìa mềm',
-    dimensions: '14.5 x 20.5 cm',
   },
   '7 Thói Quen Của Người Thành Đạt': {
     isbn: '9786045891186',
@@ -62,7 +56,6 @@ export const VERIFIED_BOOK_SPECS = {
     pages: 531,
     language: 'Tiếng Việt',
     coverType: 'Bìa cứng',
-    dimensions: '15 x 23 cm',
   },
   'Người Giàu Nhất Thành Babylon': {
     imageUrl: '/images/book/nguoi-giau-nhat-thanh-babylon.jpg',
@@ -72,7 +65,6 @@ export const VERIFIED_BOOK_SPECS = {
     pages: 240,
     language: 'Tiếng Việt',
     coverType: 'Bìa cứng',
-    dimensions: '13 x 19 cm',
   },
   'Tâm Lý Học Về Tiền': {
     imageUrl: '/images/book/tam-ly-hoc-ve-tien.jpg',
@@ -82,7 +74,6 @@ export const VERIFIED_BOOK_SPECS = {
     pages: 382,
     language: 'Tiếng Việt',
     coverType: 'Bìa mềm',
-    dimensions: '13 x 20.5 cm',
   },
   'Kỹ Năng Phát Triển Bản Thân': {
     imageUrl: '/images/book/ky-nang-phat-trien-ban-than.jpg',
@@ -92,7 +83,6 @@ export const VERIFIED_BOOK_SPECS = {
     pages: 203,
     language: 'Tiếng Việt',
     coverType: 'Bìa mềm',
-    dimensions: '14 x 21 cm',
   },
   'Tuyên Ngôn Của Người Anh Hùng Đời Thường': {
     imageUrl: '/images/book/tuyen-ngon-anh-hung-doi-thuong.jpg',
@@ -102,7 +92,6 @@ export const VERIFIED_BOOK_SPECS = {
     pages: 471,
     language: 'Tiếng Việt',
     coverType: 'Bìa mềm',
-    dimensions: '14 x 21 cm',
   },
   'AI 2041: 10 Viễn Cảnh Cho Tương Lai': {
     imageUrl: '/images/book/ai-2041.jpg',
@@ -112,7 +101,6 @@ export const VERIFIED_BOOK_SPECS = {
     pages: 548,
     language: 'Tiếng Việt',
     coverType: 'Bìa mềm',
-    dimensions: '15 x 24 cm',
   },
   'AI - Trí Tuệ Nhân Tạo: 101 Điều Cần Biết Về Tương Lai': {
     imageUrl: '/images/book/ai-101.webp',
@@ -122,7 +110,6 @@ export const VERIFIED_BOOK_SPECS = {
     pages: 308,
     language: 'Tiếng Việt',
     coverType: 'Bìa mềm',
-    dimensions: '16 x 23 cm',
   },
   'Cho Tôi Xin Một Vé Đi Tuổi Thơ': {
     imageUrl: '/images/book/cho-toi-xin-mot-ve-di-tuoi-tho.jpg',
@@ -132,7 +119,6 @@ export const VERIFIED_BOOK_SPECS = {
     pages: 208,
     language: 'Tiếng Việt',
     coverType: 'Bìa mềm',
-    dimensions: '13 x 20 cm',
   },
   'Cây Cam Ngọt Của Tôi': {
     imageUrl: '/images/book/cay-cam-ngot-cua-toi.jpg',
@@ -142,6 +128,5 @@ export const VERIFIED_BOOK_SPECS = {
     pages: 240,
     language: 'Tiếng Việt',
     coverType: 'Bìa mềm',
-    dimensions: '14 x 21 cm',
   },
 };

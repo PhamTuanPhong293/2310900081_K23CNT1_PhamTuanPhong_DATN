@@ -14,6 +14,11 @@ function makeSlug(value) {
     .replace(/^-|-$/g, '');
 }
 
+function normalizeBookImages(images) {
+  if (!Array.isArray(images)) return [];
+  return [...new Set(images.filter((image) => typeof image === 'string').map((image) => image.trim()).filter(Boolean))].slice(0, 30);
+}
+
 async function ensureAuthorAndCategory(authorName, categoryName) {
   const [author, category] = await Promise.all([
     Author.findOneAndUpdate(
@@ -35,29 +40,10 @@ async function ensureAuthorAndCategory(authorName, categoryName) {
   return { authorId: author._id, categoryId: category._id };
 }
 
-function validatePreviewImages(images) {
-  if (images === undefined) return { value: undefined };
-  if (!Array.isArray(images) || images.length > 2) {
-    return { error: 'Chỉ được tải lên tối đa 2 trang xem thử' };
-  }
-  for (const image of images) {
-    if (typeof image !== 'string' || !/^data:image\/[a-zA-Z0-9.+-]+;base64,/.test(image)) {
-      return { error: 'Ảnh xem thử không hợp lệ' };
-    }
-    const base64 = image.slice(image.indexOf(',') + 1);
-    const padding = base64.endsWith('==') ? 2 : base64.endsWith('=') ? 1 : 0;
-    const decodedBytes = Math.floor((base64.length * 3) / 4) - padding;
-    if (decodedBytes > 1.5 * 1024 * 1024) {
-      return { error: 'Mỗi ảnh xem thử không được vượt quá 1.5MB' };
-    }
-  }
-  return { value: images };
-}
-
 /** GET /api/books — Tra cứu danh mục sách với bộ lọc, tìm kiếm và phân trang */
 export async function getBooks(req, res, next) {
   try {
-    const { search, category, seriesTitle, minPrice, maxPrice, featured, sort } = req.query;
+    const { search, category, seriesTitle, minPrice, maxPrice, featured, discounted, sort } = req.query;
 
     const page = toPositiveInt(req.query.page, 1);
     const limit = Math.min(toPositiveInt(req.query.limit, 12), 50);
@@ -96,13 +82,19 @@ export async function getBooks(req, res, next) {
       filter.isFeatured = true;
     }
 
+    if (discounted === 'true' || discounted === true) {
+      filter.stock = { $gt: 0 };
+      filter.$expr = { $gt: ['$originalPrice', '$price'] };
+    }
+
     // 5. Sắp xếp
     let sortOption = { createdAt: -1 }; // Mặc định: newest
     if (sort === 'price_asc') sortOption = { price: 1 };
     if (sort === 'price_desc') sortOption = { price: -1 };
+    if (sort === 'discount_desc') sortOption = { discountPercent: -1, createdAt: -1 };
 
     const [items, total] = await Promise.all([
-      Book.find(filter).select('-previewImages').sort(sortOption).skip(skip).limit(limit),
+      Book.find(filter).sort(sortOption).skip(skip).limit(limit),
       Book.countDocuments(filter),
     ]);
 
@@ -146,7 +138,7 @@ export async function getBookById(req, res, next) {
       return sendError(res, 404, 'Không tìm thấy cuốn sách này');
     }
 
-    const book = await Book.findById(id).select('+previewImages');
+    const book = await Book.findById(id);
     if (!book) {
       return sendError(res, 404, 'Không tìm thấy cuốn sách này');
     }
@@ -161,8 +153,8 @@ export async function getBookById(req, res, next) {
 export async function createBook(req, res, next) {
   try {
     const {
-      title, author, category, price, stock, description, imageUrl, isFeatured,
-      seriesTitle, volumeNumber, isbn, publisher, pages, publishedYear, language, coverType, dimensions, previewImages,
+      title, author, category, price, originalPrice, stock, description, imageUrl, isFeatured,
+      seriesTitle, volumeNumber, isbn, publisher, pages, publishedYear, language, coverType, images,
     } = req.body;
 
     if (!title || typeof title !== 'string' || !title.trim()) {
@@ -180,13 +172,15 @@ export async function createBook(req, res, next) {
       return sendError(res, 400, 'Giá bán phải là số và không được âm');
     }
 
+    const numOriginalPrice = originalPrice === '' || originalPrice == null ? null : Number(originalPrice);
+    if (numOriginalPrice !== null && (!Number.isFinite(numOriginalPrice) || numOriginalPrice < numPrice)) {
+      return sendError(res, 400, 'Giá gốc phải lớn hơn hoặc bằng giá bán');
+    }
+
     const numStock = Number(stock);
     if (!Number.isInteger(numStock) || numStock < 0) {
       return sendError(res, 400, 'Số lượng tồn kho phải là số nguyên không âm');
     }
-
-    const previewValidation = validatePreviewImages(previewImages);
-    if (previewValidation.error) return sendError(res, 400, previewValidation.error);
 
     const references = await ensureAuthorAndCategory(author.trim(), category.trim());
     const book = await Book.create({
@@ -202,12 +196,13 @@ export async function createBook(req, res, next) {
       publishedYear: publishedYear === '' || publishedYear == null ? null : Number(publishedYear),
       language: typeof language === 'string' && language.trim() ? language.trim() : 'Tiếng Việt',
       coverType: typeof coverType === 'string' ? coverType.trim() : '',
-      dimensions: typeof dimensions === 'string' ? dimensions.trim() : '',
       price: numPrice,
+      originalPrice: numOriginalPrice,
+      discountPercent: numOriginalPrice > numPrice ? Math.round((1 - numPrice / numOriginalPrice) * 100) : 0,
       stock: numStock,
       description: typeof description === 'string' ? description.trim() : '',
       imageUrl: typeof imageUrl === 'string' && imageUrl.trim() ? imageUrl.trim() : 'https://placehold.co/300x400?text=Book+Cover',
-      previewImages: previewValidation.value || [],
+      images: normalizeBookImages(images),
       isFeatured: Boolean(isFeatured),
     });
 
@@ -227,13 +222,9 @@ export async function updateBook(req, res, next) {
 
     const updates = {};
     const {
-      title, author, category, price, stock, description, imageUrl, isFeatured,
-      seriesTitle, volumeNumber, isbn, publisher, pages, publishedYear, language, coverType, dimensions, previewImages,
+      title, author, category, price, originalPrice, stock, description, imageUrl, isFeatured,
+      seriesTitle, volumeNumber, isbn, publisher, pages, publishedYear, language, coverType, images,
     } = req.body;
-
-    const previewValidation = validatePreviewImages(previewImages);
-    if (previewValidation.error) return sendError(res, 400, previewValidation.error);
-    if (previewValidation.value !== undefined) updates.previewImages = previewValidation.value;
 
     if (title !== undefined) {
       if (!title || typeof title !== 'string' || !title.trim()) {
@@ -274,6 +265,29 @@ export async function updateBook(req, res, next) {
       updates.price = numPrice;
     }
 
+    if (originalPrice !== undefined) {
+      const numOriginalPrice = originalPrice === '' || originalPrice == null ? null : Number(originalPrice);
+      if (numOriginalPrice !== null && (!Number.isFinite(numOriginalPrice) || numOriginalPrice < 0)) {
+        return sendError(res, 400, 'Giá gốc không hợp lệ');
+      }
+      updates.originalPrice = numOriginalPrice;
+    }
+
+    if (price !== undefined || originalPrice !== undefined) {
+      const currentBook = await Book.findById(id).select('price originalPrice');
+      if (!currentBook) return sendError(res, 404, 'Không tìm thấy sách yêu cầu');
+      const effectivePrice = updates.price ?? currentBook.price;
+      const effectiveOriginalPrice = Object.prototype.hasOwnProperty.call(updates, 'originalPrice')
+        ? updates.originalPrice
+        : currentBook.originalPrice;
+      if (effectiveOriginalPrice !== null && effectiveOriginalPrice !== undefined && effectiveOriginalPrice < effectivePrice) {
+        return sendError(res, 400, 'Giá gốc phải lớn hơn hoặc bằng giá bán');
+      }
+      updates.discountPercent = effectiveOriginalPrice > effectivePrice
+        ? Math.round((1 - effectivePrice / effectiveOriginalPrice) * 100)
+        : 0;
+    }
+
     if (stock !== undefined) {
       const numStock = Number(stock);
       if (!Number.isInteger(numStock) || numStock < 0) {
@@ -284,6 +298,12 @@ export async function updateBook(req, res, next) {
 
     if (description !== undefined) updates.description = String(description).trim();
     if (imageUrl !== undefined) updates.imageUrl = String(imageUrl).trim();
+    if (images !== undefined) {
+      if (!Array.isArray(images) || images.some((image) => typeof image !== 'string')) {
+        return sendError(res, 400, 'Danh sách ảnh không hợp lệ');
+      }
+      updates.images = normalizeBookImages(images);
+    }
     if (isFeatured !== undefined) updates.isFeatured = Boolean(isFeatured);
     if (seriesTitle !== undefined) updates.seriesTitle = String(seriesTitle).trim();
     if (volumeNumber !== undefined) {
@@ -311,7 +331,6 @@ export async function updateBook(req, res, next) {
     }
     if (language !== undefined) updates.language = String(language).trim();
     if (coverType !== undefined) updates.coverType = String(coverType).trim();
-    if (dimensions !== undefined) updates.dimensions = String(dimensions).trim();
 
     const book = await Book.findByIdAndUpdate(id, updates, { new: true, runValidators: true });
     if (!book) {

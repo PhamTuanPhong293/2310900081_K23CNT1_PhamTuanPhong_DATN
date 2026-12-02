@@ -10,6 +10,7 @@ export const bookService = {
     if (params.minPrice) query.append('minPrice', params.minPrice);
     if (params.maxPrice) query.append('maxPrice', params.maxPrice);
     if (params.featured) query.append('featured', params.featured);
+    if (params.discounted) query.append('discounted', params.discounted);
     if (params.sort) query.append('sort', params.sort);
     if (params.page) query.append('page', params.page);
     if (params.limit) query.append('limit', params.limit);

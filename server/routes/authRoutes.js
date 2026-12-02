@@ -1,4 +1,4 @@
-import { register, login, forgotPassword, resetPassword, getMe, updateProfile } from '../controllers/authController.js';
+import { register, login, forgotPassword, resetPassword, getMe, updateProfile, changePassword } from '../controllers/authController.js';
 import { protect } from '../middleware/authMiddleware.js';
 import { createRateLimiter } from '../middleware/rateLimiter.js';
 
@@ -13,5 +13,6 @@ export function registerAuthRoutes(router) {
   router.post('/api/auth/reset-password', resetPasswordLimiter, resetPassword);
   router.get('/api/auth/me', protect, getMe);
   router.put('/api/auth/me', protect, updateProfile);
+  router.put('/api/auth/change-password', protect, changePassword);
 }
 

@@ -52,7 +52,7 @@ cp .env.example .env
 | `MONGO_URI` | Chuỗi kết nối MongoDB Atlas hoặc `mongodb://127.0.0.1:27017/bookstore_db` |
 | `JWT_SECRET` | Chuỗi bí mật bất kỳ, đủ dài |
 | `GEMINI_API_KEY` | API key từ Google AI Studio |
-| `GEMINI_MODEL` | Tên model Gemini (ví dụ `gemini-2.0-flash`) |
+| `GEMINI_MODEL` | Tên model Gemini (ví dụ `gemini-3.5-flash-lite`) |
 | `ADMIN_EMAIL` | Email tài khoản admin (dùng cho seed) |
 | `ADMIN_PASSWORD` | Mật khẩu admin ≥ 8 ký tự (dùng cho seed) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE` | Máy chủ email; Gmail thường dùng `smtp.gmail.com`, cổng `587`, `false` |

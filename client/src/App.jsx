@@ -9,6 +9,8 @@ import AdminLayout from './components/AdminLayout.jsx';
 
 import Home from './pages/Home.jsx';
 import Books from './pages/Books.jsx';
+import SaleBooks from './pages/SaleBooks.jsx';
+import Coupons from './pages/Coupons.jsx';
 import BookDetail from './pages/BookDetail.jsx';
 import Cart from './pages/Cart.jsx';
 import Checkout from './pages/Checkout.jsx';
@@ -40,6 +42,8 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/books" element={<Books />} />
+          <Route path="/sale" element={<SaleBooks />} />
+          <Route path="/coupons" element={<Coupons />} />
           <Route path="/authors" element={<Authors />} />
           <Route path="/categories" element={<Categories />} />
           <Route path="/books/:id" element={<BookDetail />} />

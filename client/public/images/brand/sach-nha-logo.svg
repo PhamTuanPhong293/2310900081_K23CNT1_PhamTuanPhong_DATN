@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 470 112" role="img" aria-labelledby="title desc">
+  <title id="title">Sách Nhà</title>
+  <desc id="desc">Logo mái nhà kết hợp trang sách mở, kèm dòng chữ Sách Nhà.</desc>
+  <defs>
+    <linearGradient id="cover" x1="14" y1="12" x2="96" y2="100" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#76523C"/>
+      <stop offset="1" stop-color="#3F342F"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="104" height="104" rx="29" fill="#F5EEE4" stroke="#E7D9C6" stroke-width="2"/>
+  <path d="M22 47 56 22l34 25" fill="none" stroke="url(#cover)" stroke-linecap="round" stroke-linejoin="round" stroke-width="6"/>
+  <path d="M75 32v-9h9v16" fill="none" stroke="#B4773C" stroke-linecap="round" stroke-linejoin="round" stroke-width="5"/>
+  <path d="M27 49c10-4 19-2 29 5 10-7 19-9 29-5v34c-10-4-19-2-29 5-10-7-19-9-29-5V49Z" fill="#FFFDF9" stroke="#655044" stroke-linejoin="round" stroke-width="4"/>
+  <path d="M56 54v34" stroke="#B4773C" stroke-linecap="round" stroke-width="3.5"/>
+  <path d="M41 61c4 0 7 1 10 3M71 61c-4 0-7 1-10 3M41 69c4 0 7 1 10 3M71 69c-4 0-7 1-10 3" fill="none" stroke="#D8C7B2" stroke-linecap="round" stroke-width="2.5"/>
+  <path d="M56 39c-7-7-7-13 0-17 7 4 7 10 0 17Z" fill="#C68B4C" stroke="#FFF7E9" stroke-width="2"/>
+  <text x="128" y="61" fill="#49382D" font-family="'Plus Jakarta Sans', 'Segoe UI', sans-serif" font-size="42" font-weight="800" letter-spacing="-1.8">Sách Nhà</text>
+  <text x="130" y="84" fill="#746254" font-family="'Plus Jakarta Sans', 'Segoe UI', sans-serif" font-size="11" font-weight="700" letter-spacing="1.35">SÁCH GIẤY CHỌN LỌC · GIAO TẬN NHÀ</text>
+</svg>

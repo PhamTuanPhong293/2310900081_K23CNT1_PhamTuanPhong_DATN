@@ -1,8 +1,9 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { bookService } from '../services/bookService.js';
 import { orderService } from '../services/orderService.js';
 import { api } from '../services/api.js';
+import AdminPagination from '../components/AdminPagination.jsx';
 
 // ─── Tiện ích định dạng ───────────────────────────────────────────────────────
 const vnd = (n) =>
@@ -322,23 +323,33 @@ export default function AdminDashboard() {
   // State Quản lý Sách
   const [books, setBooks] = useState([]);
   const [booksLoading, setBooksLoading] = useState(true);
+  const [bookSearch, setBookSearch] = useState('');
+  const [bookPage, setBookPage] = useState(1);
+  const [bookTotalPages, setBookTotalPages] = useState(1);
+  const booksRequestId = useRef(0);
   const [bookModalOpen, setBookModalOpen] = useState(false);
   const [editingBook, setEditingBook] = useState(null);
   const [bookForm, setBookForm] = useState({
     title: '', author: '', category: 'Lập trình',
-    price: '', stock: '', description: '', imageUrl: '', isFeatured: false,
+    price: '', originalPrice: '', stock: '', description: '', imageUrl: '', isFeatured: false,
+    images: [],
     seriesTitle: '', volumeNumber: '', isbn: '', publisher: '', pages: '', publishedYear: '',
-    language: 'Tiếng Việt', coverType: '', dimensions: '', previewImages: [],
+    language: 'Tiếng Việt', coverType: '',
   });
 
   // State Quản lý Đơn hàng
   const [orders, setOrders] = useState([]);
   const [ordersLoading, setOrdersLoading] = useState(true);
   const [orderFilterStatus, setOrderFilterStatus] = useState('');
+  const [orderPage, setOrderPage] = useState(1);
 
   // Toast
   const [message, setMessage] = useState(null);
   const [error, setError] = useState(null);
+
+  const orderPageSize = 9;
+  const currentOrderPage = Math.min(orderPage, Math.max(1, Math.ceil(orders.length / orderPageSize)));
+  const visibleOrders = orders.slice((currentOrderPage - 1) * orderPageSize, currentOrderPage * orderPageSize);
 
   const showToast = useCallback((msg, isErr = false) => {
     if (isErr) {
@@ -348,14 +359,20 @@ export default function AdminDashboard() {
     }
   }, []);
 
-  const fetchBooks = useCallback(async () => {
+  const fetchBooks = useCallback(async (searchTerm = '', page = 1) => {
+    const requestId = ++booksRequestId.current;
     setBooksLoading(true);
     try {
-      const res = await bookService.getBooks({ limit: 50 });
-      setBooks(res.items || []);
+      const res = await bookService.getBooks({ limit: 9, page, search: searchTerm });
+      if (requestId === booksRequestId.current) {
+        setBooks(res.items || []);
+        setBookTotalPages(res.totalPages || 1);
+      }
     } catch (err) {
-      showToast(err.message || 'Không thể tải danh sách sách', true);
-    } finally { setBooksLoading(false); }
+      if (requestId === booksRequestId.current) showToast(err.message || 'Không thể tải danh sách sách', true);
+    } finally {
+      if (requestId === booksRequestId.current) setBooksLoading(false);
+    }
   }, [showToast]);
 
   const fetchOrders = useCallback(async () => {
@@ -369,14 +386,19 @@ export default function AdminDashboard() {
   }, [orderFilterStatus, showToast]);
 
   useEffect(() => {
-    if (activeTab === 'books') fetchBooks();
-    else if (activeTab === 'orders') fetchOrders();
+    if (activeTab === 'orders') fetchOrders();
   }, [activeTab, fetchBooks, fetchOrders]);
+
+  useEffect(() => {
+    if (activeTab !== 'books') return undefined;
+    const timeoutId = window.setTimeout(() => fetchBooks(bookSearch.trim(), bookPage), 300);
+    return () => window.clearTimeout(timeoutId);
+  }, [activeTab, bookSearch, bookPage, fetchBooks]);
 
   // ── Hành động Sách ──────────────────────────────────────────────────────────
   const handleOpenAddModal = () => {
     setEditingBook(null);
-    setBookForm({ title: '', author: '', category: 'Lập trình', price: '', stock: '', description: '', imageUrl: '', isFeatured: false, seriesTitle: '', volumeNumber: '', isbn: '', publisher: '', pages: '', publishedYear: '', language: 'Tiếng Việt', coverType: '', dimensions: '', previewImages: [] });
+    setBookForm({ title: '', author: '', category: 'Lập trình', price: '', originalPrice: '', stock: '', description: '', imageUrl: '', images: [], isFeatured: false, seriesTitle: '', volumeNumber: '', isbn: '', publisher: '', pages: '', publishedYear: '', language: 'Tiếng Việt', coverType: '' });
     setBookModalOpen(true);
   };
 
@@ -391,13 +413,13 @@ export default function AdminDashboard() {
     setEditingBook(completeBook);
     setBookForm({
       title: completeBook.title, author: completeBook.author, category: completeBook.category,
-      price: completeBook.price, stock: completeBook.stock, description: completeBook.description || '',
+      price: completeBook.price, originalPrice: completeBook.originalPrice ?? '', stock: completeBook.stock, description: completeBook.description || '',
       imageUrl: completeBook.imageUrl || '', isFeatured: Boolean(completeBook.isFeatured),
+      images: Array.isArray(completeBook.images) ? completeBook.images : [],
       seriesTitle: completeBook.seriesTitle || '', volumeNumber: completeBook.volumeNumber || '',
       isbn: completeBook.isbn || '', publisher: completeBook.publisher || '', pages: completeBook.pages || '',
       publishedYear: completeBook.publishedYear || '', language: completeBook.language || 'Tiếng Việt',
-      coverType: completeBook.coverType || '', dimensions: completeBook.dimensions || '',
-      previewImages: completeBook.previewImages || [],
+      coverType: completeBook.coverType || '',
     });
     setBookModalOpen(true);
   };
@@ -427,39 +449,39 @@ export default function AdminDashboard() {
     reader.readAsDataURL(file);
   };
 
-  const handlePreviewFileUpload = async (e) => {
+  const handleGalleryFilesUpload = async (e) => {
     const files = Array.from(e.target.files || []);
     e.target.value = '';
-    if (files.length === 0) return;
-    if (bookForm.previewImages.length + files.length > 2) {
-      showToast('Mỗi cuốn sách chỉ được có tối đa 2 trang xem thử', true);
+    if (!files.length) return;
+    const invalidFile = files.find((file) => !file.type.startsWith('image/') || file.size > 5 * 1024 * 1024);
+    if (invalidFile) {
+      showToast('Mỗi ảnh cần là định dạng hình ảnh và không vượt quá 5MB.', true);
       return;
     }
-    const invalidFile = files.find((file) => !file.type.startsWith('image/') || file.size > 1.5 * 1024 * 1024);
-    if (invalidFile) {
-      showToast('Ảnh xem thử phải là hình ảnh và không vượt quá 1.5MB mỗi ảnh', true);
+    if (bookForm.images.length + files.length > 30) {
+      showToast('Mỗi cuốn sách có thể có tối đa 30 ảnh bổ sung.', true);
       return;
     }
     try {
-      const previews = await Promise.all(files.map((file) => new Promise((resolve, reject) => {
+      const dataUrls = await Promise.all(files.map((file) => new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(reader.result);
-        reader.onerror = () => reject(new Error('Không thể đọc ảnh xem thử'));
+        reader.onerror = () => reject(new Error('Không thể đọc một trong các ảnh đã chọn.'));
         reader.readAsDataURL(file);
       })));
-      setBookForm((prev) => ({ ...prev, previewImages: [...prev.previewImages, ...previews] }));
-      showToast('Đã thêm ảnh trang xem thử');
+      setBookForm((prev) => ({ ...prev, images: [...prev.images, ...dataUrls] }));
+      showToast(`Đã thêm ${files.length} ảnh vào thư viện.`);
     } catch (err) {
-      showToast(err.message || 'Không thể tải ảnh xem thử', true);
+      showToast(err.message, true);
     }
   };
 
   const handleSaveBook = async (e) => {
     e.preventDefault();
     try {
-      const payload = { ...bookForm, price: Number(bookForm.price), stock: Number(bookForm.stock) };
+      const payload = { ...bookForm, price: Number(bookForm.price), originalPrice: bookForm.originalPrice === '' ? null : Number(bookForm.originalPrice), stock: Number(bookForm.stock) };
       if (new Blob([JSON.stringify(payload)]).size > 7.5 * 1024 * 1024) {
-        showToast('Tổng dung lượng ảnh vượt quá giới hạn. Hãy giảm kích thước ảnh bìa hoặc ảnh xem thử.', true);
+        showToast('Tổng dung lượng ảnh vượt giới hạn lưu. Hãy giảm kích thước hoặc bớt ảnh trong thư viện.', true);
         return;
       }
       if (editingBook) {
@@ -470,7 +492,7 @@ export default function AdminDashboard() {
         showToast('Thêm sách mới thành công!');
       }
       setBookModalOpen(false);
-      fetchBooks();
+      fetchBooks(bookSearch.trim(), bookPage);
     } catch (err) {
       showToast(err.message || 'Không thể lưu sách', true);
     }
@@ -532,21 +554,38 @@ export default function AdminDashboard() {
       {/* ═══ TAB: QUẢN LÝ SÁCH ══════════════════════════════════════════════ */}
       {activeTab === 'books' && (
         <div className="space-y-6">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <h2 className="text-lg font-bold text-slate-900">Danh mục kho sách</h2>
-            <button
-              onClick={handleOpenAddModal}
-              className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md shadow-blue-500/20 flex items-center gap-1.5 transition-all"
-            >
-              + Thêm sách mới
-            </button>
+            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+              <div className="relative w-full sm:w-80 lg:w-[26rem]">
+                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true">⌕</span>
+                <input
+                  type="search"
+                  value={bookSearch}
+                  onChange={(e) => { setBookSearch(e.target.value); setBookPage(1); }}
+                  placeholder="Tìm theo tên sách hoặc tác giả..."
+                  aria-label="Tìm sách theo tên hoặc tác giả"
+                  className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-9 text-sm text-slate-800 shadow-xs outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+                />
+                {bookSearch && (
+                  <button type="button" onClick={() => { setBookSearch(''); setBookPage(1); }} aria-label="Xóa nội dung tìm kiếm" className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">×</button>
+                )}
+              </div>
+              <button
+                onClick={handleOpenAddModal}
+                className="shrink-0 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md shadow-blue-500/20 flex items-center justify-center gap-1.5 transition-all"
+              >
+                + Thêm sách mới
+              </button>
+            </div>
           </div>
 
           {booksLoading ? (
             <Spinner />
           ) : (
-            <div className="bg-white rounded-3xl border border-slate-200 overflow-x-auto shadow-xs">
-              <table className="w-full text-left text-xs">
+            <>
+              <div className="bg-white rounded-3xl border border-slate-200 overflow-x-auto shadow-xs">
+                <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider">
                   <tr>
                     <th className="py-3 px-4">Bìa</th>
@@ -560,7 +599,13 @@ export default function AdminDashboard() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {books.map((b) => (
+                  {books.length === 0 ? (
+                    <tr>
+                      <td colSpan={8} className="py-12 px-4 text-center text-sm text-slate-500">
+                        {bookSearch.trim() ? `Không tìm thấy sách phù hợp với “${bookSearch.trim()}”.` : 'Kho sách hiện chưa có dữ liệu.'}
+                      </td>
+                    </tr>
+                  ) : books.map((b) => (
                     <tr key={b._id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="py-2.5 px-4">
                         <div className="w-10 h-14 rounded-md overflow-hidden bg-slate-100 shadow-2xs shrink-0 flex items-center justify-center">
@@ -604,8 +649,18 @@ export default function AdminDashboard() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
-            </div>
+                </table>
+              </div>
+              {bookTotalPages > 1 && (
+                <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-xs text-slate-500">Trang <strong className="text-slate-800">{bookPage}</strong> / {bookTotalPages} · Tối đa 9 sách mỗi trang</p>
+                  <div className="flex items-center gap-2">
+                    <button type="button" onClick={() => setBookPage((page) => Math.max(1, page - 1))} disabled={bookPage <= 1} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">← Trang trước</button>
+                    <button type="button" onClick={() => setBookPage((page) => Math.min(bookTotalPages, page + 1))} disabled={bookPage >= bookTotalPages} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">Trang sau →</button>
+                  </div>
+                </div>
+              )}
+            </>
           )}
         </div>
       )}
@@ -619,7 +674,7 @@ export default function AdminDashboard() {
               <span className="font-semibold text-slate-600">Lọc:</span>
               <select
                 value={orderFilterStatus}
-                onChange={(e) => setOrderFilterStatus(e.target.value)}
+                onChange={(e) => { setOrderFilterStatus(e.target.value); setOrderPage(1); }}
                 className="bg-white border border-slate-200 rounded-xl px-3 py-1.5 focus:outline-none"
               >
                 <option value="">Tất cả trạng thái</option>
@@ -638,8 +693,9 @@ export default function AdminDashboard() {
               <p className="text-sm font-bold text-slate-700">Chưa có đơn hàng nào khớp bộ lọc</p>
             </div>
           ) : (
+            <>
             <div className="space-y-4">
-              {orders.map((ord) => {
+              {visibleOrders.map((ord) => {
                 const isFinal = ord.status === 'Delivered' || ord.status === 'Cancelled';
                 return (
                   <div key={ord._id} className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4 shadow-xs">
@@ -707,15 +763,17 @@ export default function AdminDashboard() {
                 );
               })}
             </div>
+            <AdminPagination itemCount={orders.length} page={currentOrderPage} onPageChange={setOrderPage} pageSize={orderPageSize} />
+            </>
           )}
         </div>
       )}
 
       {/* Modal Thêm / Sửa Sách */}
       {bookModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto overscroll-contain">
+          <div className="bg-white rounded-3xl max-w-lg w-full max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain p-5 sm:p-6 space-y-4 shadow-2xl">
+            <div className="sticky top-0 z-10 flex items-center justify-between bg-white pb-3 border-b border-slate-100">
               <h3 className="font-extrabold text-base text-slate-900">
                 {editingBook ? 'Cập nhật thông tin sách' : 'Thêm sách mới vào kho'}
               </h3>
@@ -793,7 +851,7 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">Ngôn ngữ</label>
                   <input type="text" value={bookForm.language}
@@ -808,13 +866,6 @@ export default function AdminDashboard() {
                     placeholder="Ví dụ: Bìa mềm"
                     className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500" />
                 </div>
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Kích thước</label>
-                  <input type="text" value={bookForm.dimensions}
-                    onChange={(e) => setBookForm({ ...bookForm, dimensions: e.target.value })}
-                    placeholder="Ví dụ: 14 x 20.5 cm"
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500" />
-                </div>
               </div>
               <p className="text-[11px] leading-relaxed text-slate-500">
                 Thông số có thể khác nhau theo từng lần tái bản. Hãy nhập theo đúng ấn bản cửa hàng đang bán; mục chưa rõ có thể để trống.
@@ -825,6 +876,13 @@ export default function AdminDashboard() {
                   <label className="block font-semibold text-slate-700 mb-1">Giá bán (VNĐ) *</label>
                   <input type="number" min="0" required value={bookForm.price}
                     onChange={(e) => setBookForm({ ...bookForm, price: e.target.value })}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500" />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Giá gốc (không bắt buộc)</label>
+                  <input type="number" min="0" value={bookForm.originalPrice}
+                    onChange={(e) => setBookForm({ ...bookForm, originalPrice: e.target.value })}
+                    placeholder="Để trống nếu không giảm giá"
                     className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500" />
                 </div>
                 <div>
@@ -878,33 +936,29 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
-              <div className="space-y-2 rounded-xl border border-indigo-100 bg-indigo-50/50 p-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <label className="block font-semibold text-slate-700">Trang đọc thử ({bookForm.previewImages.length}/2)</label>
-                    <p className="mt-0.5 text-[11px] text-slate-500">Tải ảnh chụp hoặc scan tối đa 2 trang, mỗi ảnh không quá 1.5MB.</p>
-                  </div>
-                  {bookForm.previewImages.length < 2 && (
-                    <label className="cursor-pointer rounded-lg border border-indigo-200 bg-white px-3 py-2 text-[11px] font-bold text-indigo-700 hover:bg-indigo-50">
-                      + Chọn trang mẫu
-                      <input type="file" accept="image/*" multiple className="hidden" onChange={handlePreviewFileUpload} />
-                    </label>
-                  )}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-3">
+                  <label className="font-semibold text-slate-700">Ảnh bên trong / ảnh bổ sung</label>
+                  <label className="cursor-pointer rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-600 hover:bg-blue-100">
+                    + Chọn nhiều ảnh
+                    <input type="file" accept="image/*" multiple className="hidden" onChange={handleGalleryFilesUpload} />
+                  </label>
                 </div>
-                {bookForm.previewImages.length > 0 && (
-                  <div className="flex flex-wrap gap-3">
-                    {bookForm.previewImages.map((image, index) => (
-                      <div key={`${index}-${image.slice(-20)}`} className="group relative h-28 w-20 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-                        <img src={image} alt={`Trang xem thử ${index + 1}`} className="h-full w-full object-cover" />
-                        <span className="absolute bottom-0 inset-x-0 bg-slate-900/70 py-1 text-center text-[10px] font-bold text-white">Trang {index + 1}</span>
-                        <button
-                          type="button"
-                          onClick={() => setBookForm((prev) => ({ ...prev, previewImages: prev.previewImages.filter((_, imageIndex) => imageIndex !== index) }))}
-                          className="absolute right-1 top-1 rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white opacity-90 hover:opacity-100"
-                          title="Xóa trang xem thử"
-                        >
-                          ✕
-                        </button>
+                <textarea rows={3} value={bookForm.images.filter((image) => !image.startsWith('data:')).join('\n')}
+                  onChange={(e) => {
+                    const uploadedImages = bookForm.images.filter((image) => image.startsWith('data:'));
+                    const linkedImages = e.target.value.split(/\r?\n/).map((image) => image.trim()).filter(Boolean);
+                    setBookForm({ ...bookForm, images: [...linkedImages, ...uploadedImages] });
+                  }}
+                  placeholder="Mỗi dòng là một đường dẫn ảnh, ví dụ: /images/books/mat-sau-bia.jpg"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-mono focus:border-blue-500 focus:outline-none" />
+                <p className="text-[11px] text-slate-500">Thêm đường dẫn mỗi dòng hoặc chọn nhiều ảnh từ máy. Có thể bổ sung tối đa 30 ảnh.</p>
+                {bookForm.images.length > 0 && (
+                  <div className="grid grid-cols-5 gap-2 sm:grid-cols-7">
+                    {bookForm.images.map((image, index) => (
+                      <div key={`${image.slice(0, 40)}-${index}`} className="group relative aspect-[3/4] overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+                        <img src={image} alt={`Ảnh bổ sung ${index + 1}`} className="h-full w-full object-contain" />
+                        <button type="button" onClick={() => setBookForm({ ...bookForm, images: bookForm.images.filter((_, imageIndex) => imageIndex !== index) })} aria-label={`Xóa ảnh bổ sung ${index + 1}`} className="absolute right-1 top-1 rounded-full bg-black/70 px-1.5 text-xs text-white opacity-100 sm:opacity-0 sm:group-hover:opacity-100">×</button>
                       </div>
                     ))}
                   </div>
@@ -912,10 +966,12 @@ export default function AdminDashboard() {
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Mô tả nội dung</label>
-                <textarea rows={3} value={bookForm.description}
+                <label className="block font-semibold text-slate-700 mb-1">Mô tả ngắn</label>
+                <textarea rows={5} value={bookForm.description}
                   onChange={(e) => setBookForm({ ...bookForm, description: e.target.value })}
+                  placeholder="Giới thiệu khái quát về cuốn sách, tác giả và điểm nổi bật..."
                   className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500" />
+                <p className="mt-1 text-[11px] text-slate-500">Bạn có thể viết vài đoạn ngắn để giới thiệu chủ đề, điểm nổi bật và độc giả phù hợp.</p>
               </div>
 
               <div className="flex items-center gap-2 pt-1">
@@ -927,7 +983,7 @@ export default function AdminDashboard() {
                 </label>
               </div>
 
-              <div className="pt-3 flex justify-end gap-2 border-t border-slate-100">
+              <div className="sticky bottom-0 z-10 bg-white pt-3 pb-1 flex justify-end gap-2 border-t border-slate-100">
                 <button type="button" onClick={() => setBookModalOpen(false)}
                   className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-xs">
                   Hủy bỏ

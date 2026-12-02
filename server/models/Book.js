@@ -110,11 +110,6 @@ const bookSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
-    previewImages: {
-      type: [String],
-      default: [],
-      select: false,
-    },
     isbn: {
       type: String,
       trim: true,
@@ -134,11 +129,6 @@ const bookSchema = new mongoose.Schema(
       default: null,
     },
     coverType: {
-      type: String,
-      trim: true,
-      default: '',
-    },
-    dimensions: {
       type: String,
       trim: true,
       default: '',

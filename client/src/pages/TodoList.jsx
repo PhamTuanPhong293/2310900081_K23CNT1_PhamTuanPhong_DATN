@@ -414,7 +414,7 @@ export default function TodoList() {
             </div>
 
             <p className="text-xs text-slate-500 leading-relaxed">
-              Trợ lý AI sẽ tự động phân rã các chương sách thành 3-4 chặng mục tiêu, tự tính toán ngày hạn chót và mức độ ưu tiên tối ưu nhất.
+              AI sẽ chia sách thành 3–4 mục tiêu đọc và sắp lịch theo thời hạn bạn chọn.
             </p>
 
             <form onSubmit={handleGenerateAIRoadmap} className="space-y-3.5 text-xs sm:text-sm">
@@ -426,7 +426,7 @@ export default function TodoList() {
                   placeholder="Ví dụ: Atomic Habits, Nhà Giả Kim, Clean Code..."
                   value={aiBookTitle}
                   onChange={(e) => setAiBookTitle(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 transition-colors focus:border-[#B85B39] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#B85B39]/15"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 transition-colors focus:border-[#C98A6F] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C98A6F]/15"
                 />
               </div>
 

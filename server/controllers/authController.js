@@ -48,6 +48,7 @@ export async function register(req, res, next) {
           fullName: user.fullName,
           email: user.email,
           role: user.role,
+          avatarUrl: user.avatarUrl || '',
         },
       },
       201
@@ -89,6 +90,7 @@ export async function login(req, res, next) {
         fullName: user.fullName,
         email: user.email,
         role: user.role,
+        avatarUrl: user.avatarUrl || '',
       },
     });
   } catch (err) {
@@ -166,6 +168,7 @@ export async function getMe(req, res, next) {
       email: req.user.email,
       role: req.user.role,
       phone: req.user.phone,
+      avatarUrl: req.user.avatarUrl || '',
     });
   } catch (err) {
     next(err);
@@ -174,13 +177,47 @@ export async function getMe(req, res, next) {
 
 export async function updateProfile(req, res, next) {
   try {
-    const { fullName, phone } = req.body;
+    const { fullName, phone, avatarUrl } = req.body;
     if (!fullName || typeof fullName !== 'string' || !fullName.trim()) return sendError(res, 400, 'Họ tên không được để trống');
     if (phone !== undefined && typeof phone !== 'string') return sendError(res, 400, 'Số điện thoại không hợp lệ');
+    if (avatarUrl !== undefined && typeof avatarUrl !== 'string') return sendError(res, 400, 'Ảnh đại diện không hợp lệ');
+    if (avatarUrl && (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(avatarUrl) || avatarUrl.length > 5 * 1024 * 1024)) {
+      return sendError(res, 400, 'Ảnh đại diện phải là JPEG, PNG hoặc WebP và không vượt quá 5 MB');
+    }
     req.user.fullName = fullName.trim();
     req.user.phone = String(phone || '').trim();
+    if (avatarUrl !== undefined) req.user.avatarUrl = avatarUrl;
     await req.user.save();
-    sendSuccess(res, { id: req.user._id, fullName: req.user.fullName, email: req.user.email, role: req.user.role, phone: req.user.phone });
+    sendSuccess(res, { id: req.user._id, fullName: req.user.fullName, email: req.user.email, role: req.user.role, phone: req.user.phone, avatarUrl: req.user.avatarUrl || '' });
+  } catch (err) { next(err); }
+}
+
+export async function changePassword(req, res, next) {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    if (typeof currentPassword !== 'string' || !currentPassword) return sendError(res, 400, 'Vui lòng nhập mật khẩu hiện tại');
+    if (typeof newPassword !== 'string' || newPassword.length < 8) return sendError(res, 400, 'Mật khẩu mới phải có ít nhất 8 ký tự');
+
+    const user = await User.findById(req.user._id).select('+password +tokenVersion');
+    if (!user || !(await user.comparePassword(currentPassword))) return sendError(res, 400, 'Mật khẩu hiện tại không chính xác');
+    if (await user.comparePassword(newPassword)) return sendError(res, 400, 'Mật khẩu mới phải khác mật khẩu hiện tại');
+
+    user.password = newPassword;
+    user.tokenVersion = (user.tokenVersion || 0) + 1;
+    await user.save();
+
+    const token = generateToken(user);
+    sendSuccess(res, {
+      token,
+      user: {
+        id: user._id,
+        fullName: user.fullName,
+        email: user.email,
+        role: user.role,
+        phone: user.phone,
+        avatarUrl: user.avatarUrl || '',
+      },
+    });
   } catch (err) { next(err); }
 }
 

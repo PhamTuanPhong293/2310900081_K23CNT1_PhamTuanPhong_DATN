@@ -1,4 +1,5 @@
 import Coupon from '../models/Coupon.js';
+import Order from '../models/Order.js';
 import { sendSuccess, sendError } from '../utils/http.js';
 import { isValidObjectId } from '../utils/validators.js';
 
@@ -20,6 +21,23 @@ export async function listCoupons(req, res, next) {
   try {
     sendSuccess(res, await Coupon.find().sort({ createdAt: -1 }));
   } catch (err) { next(err); }
+}
+
+export async function listAvailableCoupons(req, res, next) {
+  try {
+    const now = new Date();
+    const coupons = await Coupon.find({
+      isActive: true,
+      startDate: { $lte: now },
+      endDate: { $gte: now },
+      $expr: { $lt: ['$usedCount', '$maxUses'] },
+    })
+      .select('code discountType value minOrderAmount endDate')
+      .sort({ createdAt: -1 });
+    sendSuccess(res, coupons);
+  } catch (err) {
+    next(err);
+  }
 }
 
 export async function createCoupon(req, res, next) {
@@ -49,6 +67,14 @@ export async function validateCoupon(req, res, next) {
     const now = new Date();
     const coupon = await Coupon.findOne({ code, isActive: true, startDate: { $lte: now }, endDate: { $gte: now } });
     if (!coupon || coupon.usedCount >= coupon.maxUses) return sendError(res, 400, 'Mã giảm giá không hợp lệ hoặc đã hết lượt');
+    const accountUseCount = await Order.countDocuments({
+      userId: req.user._id,
+      couponCode: coupon.code,
+      paymentStatus: 'Paid',
+    });
+    if (accountUseCount >= 3) {
+      return sendError(res, 400, 'Tài khoản đã sử dụng mã này đủ 3 lần');
+    }
     if (!Number.isFinite(subtotal) || subtotal < coupon.minOrderAmount) return sendError(res, 400, `Đơn hàng cần đạt tối thiểu ${coupon.minOrderAmount}đ`);
     const discountAmount = coupon.discountType === 'percent' ? Math.round(subtotal * coupon.value / 100) : Math.min(subtotal, coupon.value);
     sendSuccess(res, { code: coupon.code, discountAmount, totalAmount: subtotal - discountAmount });

@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { api } from '../services/api.js';
+import AdminPagination from '../components/AdminPagination.jsx';
 
 const emptyForm = { name: '', bio: '' };
 
 export default function AdminAuthors() {
   const [authors, setAuthors] = useState([]);
+  const [page, setPage] = useState(1);
   const [form, setForm] = useState(emptyForm);
   const [editingAuthor, setEditingAuthor] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -25,6 +27,10 @@ export default function AdminAuthors() {
   }, []);
 
   useEffect(() => { loadAuthors(); }, [loadAuthors]);
+
+  const pageSize = 9;
+  const currentPage = Math.min(page, Math.max(1, Math.ceil(authors.length / pageSize)));
+  const visibleAuthors = authors.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   const submit = async (event) => {
     event.preventDefault();
@@ -136,8 +142,9 @@ export default function AdminAuthors() {
         ) : authors.length === 0 ? (
           <p className="rounded-2xl border bg-white p-8 text-center text-sm text-slate-500">Chưa có tác giả nào.</p>
         ) : (
+          <>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {authors.map((author) => (
+            {visibleAuthors.map((author) => (
               <article key={author._id} className="rounded-2xl border border-slate-200 bg-white p-4">
                 <h3 className="font-bold text-slate-900">{author.name}</h3>
                 <p className="mt-1 line-clamp-3 text-xs text-slate-500">{author.bio || 'Chưa có tiểu sử.'}</p>
@@ -156,6 +163,8 @@ export default function AdminAuthors() {
               </article>
             ))}
           </div>
+          <AdminPagination itemCount={authors.length} page={currentPage} onPageChange={setPage} pageSize={pageSize} />
+          </>
         )}
       </section>
     </div>

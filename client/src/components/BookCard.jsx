@@ -12,6 +12,13 @@ export default function BookCard({ book }) {
     style: 'currency',
     currency: 'VND',
   }).format(book.price);
+  const originalPrice = Number(book.originalPrice);
+  const hasDiscount = Number.isFinite(originalPrice) && originalPrice > Number(book.price);
+  const discountPercent = hasDiscount ? Math.round((1 - Number(book.price) / originalPrice) * 100) : 0;
+  const formattedOriginalPrice = hasDiscount ? new Intl.NumberFormat('vi-VN', {
+    style: 'currency',
+    currency: 'VND',
+  }).format(originalPrice) : '';
 
   const handleAdd = (e) => {
     e.preventDefault();
@@ -49,8 +56,14 @@ export default function BookCard({ book }) {
         />
 
         {/* Huy hiệu Nổi bật */}
+        {hasDiscount && (
+          <span className="absolute top-2.5 left-2.5 rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-extrabold text-white shadow-sm">
+            -{discountPercent}%
+          </span>
+        )}
+
         {book.isFeatured && (
-          <span className="absolute top-2.5 left-2.5 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm flex items-center gap-1">
+          <span className={`absolute ${hasDiscount ? 'top-9' : 'top-2.5'} left-2.5 flex items-center gap-1 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-2 py-0.5 text-[10px] font-bold text-white shadow-sm`}>
             <svg className="w-3 h-3 fill-current" viewBox="0 0 20 20">
               <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
             </svg>
@@ -95,10 +108,16 @@ export default function BookCard({ book }) {
 
         {/* Giá & Nút thêm giỏ */}
         <div className="mt-3 flex items-center justify-between gap-1.5 border-t border-amber-100 pt-3 sm:mt-4 sm:gap-2">
-          <div>
+          <div className="flex min-w-0 flex-col items-start">
             <span className="text-xs font-extrabold leading-tight text-blue-700 sm:text-sm">
               {formattedPrice}
             </span>
+            {hasDiscount && (
+              <span className="mt-0.5 flex flex-wrap items-center gap-1 text-[10px] leading-tight text-slate-500 sm:text-[11px]">
+                <del>{formattedOriginalPrice}</del>
+                <span className="font-bold text-rose-600">-{discountPercent}%</span>
+              </span>
+            )}
           </div>
 
           <button

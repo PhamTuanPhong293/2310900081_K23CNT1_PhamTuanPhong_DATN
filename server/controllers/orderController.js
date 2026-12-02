@@ -113,9 +113,19 @@ export async function createOrder(req, res, next) {
     let appliedCode = '';
     if (typeof couponCode === 'string' && couponCode.trim()) {
       const now = new Date();
+      const normalizedCode = couponCode.trim().toUpperCase();
+      const accountUseCount = await Order.countDocuments({
+        userId: req.user._id,
+        couponCode: normalizedCode,
+        paymentStatus: 'Paid',
+      });
+      if (accountUseCount >= 3) {
+        await rollback();
+        return sendError(res, 400, 'Tài khoản đã sử dụng mã này đủ 3 lần');
+      }
       const coupon = await Coupon.findOneAndUpdate(
         {
-          code: couponCode.trim().toUpperCase(),
+          code: normalizedCode,
           isActive: true,
           startDate: { $lte: now },
           endDate: { $gte: now },
@@ -209,6 +219,16 @@ export async function confirmDemoPayment(req, res, next) {
     }
 
     if (order.paymentStatus !== 'Paid') {
+      if (order.couponCode) {
+        const accountUseCount = await Order.countDocuments({
+          userId: order.userId,
+          couponCode: order.couponCode,
+          paymentStatus: 'Paid',
+        });
+        if (accountUseCount >= 3) {
+          return sendError(res, 400, 'Tài khoản đã sử dụng mã này đủ 3 lần');
+        }
+      }
       order.paymentStatus = 'Paid';
       await order.save();
     }
@@ -323,6 +343,16 @@ export async function updateOrderStatus(req, res, next) {
     const now = new Date();
     const wasPaid = order.paymentStatus === 'Paid'; // ghi nhớ trước khi cập nhật
     const isCod = order.paymentMethod === 'COD';
+    if (status === 'Delivered' && isCod && order.couponCode && !wasPaid) {
+      const accountUseCount = await Order.countDocuments({
+        userId: order.userId,
+        couponCode: order.couponCode,
+        paymentStatus: 'Paid',
+      });
+      if (accountUseCount >= 3) {
+        return sendError(res, 400, 'Tài khoản đã sử dụng mã này đủ 3 lần');
+      }
+    }
     const set = { status };
     if (status === 'Delivered') {
       set.deliveredAt = now;

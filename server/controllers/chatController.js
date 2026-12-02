@@ -199,6 +199,7 @@ Lưu ý: recommendedBookIds chứa tối đa 5 ID từ danh mục sách ở trê
           systemInstruction,
           responseMimeType: 'application/json',
           temperature: 0.7,
+          abortSignal: controller.signal,
         },
       });
 
